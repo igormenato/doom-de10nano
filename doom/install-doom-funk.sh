@@ -46,5 +46,8 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy /usr/games/crispy-doom -iwad $IWAD -
   echo "# pra uma faixa diferente numa fase, troque o nome do arquivo na linha dela."
   grep -E '^[0-9a-f]{40} = ' /tmp/freedoom2-subst.cfg | sed -E 's/= ([A-Za-z0-9_]+)\.ogg/= mandelao.{ext}   # \1/'
 } > $PACK/mandelao.cfg
-ls $PACK/mandelao.ogg $PACK/mandelao.mp3 $PACK/mandelao.flac 2>/dev/null | grep -q . || { [ -f mandelao.ogg ] && install -m644 mandelao.ogg $PACK/mandelao.ogg || echo "aviso: sem trilha; rode doom-funk-track arquivo.ogg"; }
+have=0; for e in ogg mp3 flac; do [ -f "$PACK/mandelao.$e" ] && have=1; done
+if [ $have = 0 ]; then
+  if [ -f mandelao.ogg ]; then install -m644 mandelao.ogg $PACK/mandelao.ogg; else echo "aviso: sem trilha; rode doom-funk-track arquivo.ogg"; fi
+fi
 echo "ok: $(grep -c '^[0-9a-f]' $PACK/mandelao.cfg) faixas mapeadas em $PACK/mandelao.cfg"
