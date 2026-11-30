@@ -25,3 +25,5 @@ fpga/quartus/incremental_db/
 fpga/quartus/output_files/
 fpga/quartus/*.rpt
 fpga/quartus/*.summary
+fpga/quartus/c5_pin_model_dump.txt
+fpga/quartus/*.log
