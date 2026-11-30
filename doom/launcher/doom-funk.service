@@ -1,19 +1,32 @@
-# Autostart opcional (NÃO habilitado por padrão):
-#   systemctl enable --now doom-funk     # liga
-#   systemctl disable --now doom-funk    # desliga (volta o login no tty1)
+# doom-funk no boot (opt-in, DESABILITADO por padrão).
+#   liga (entra direto no jogo no HDMI/tty1 a cada boot):  systemctl enable --now doom-funk
+#   desliga (volta o login no tty1):                       systemctl disable --now doom-funk; systemctl start getty@tty1
+#   sair só agora (sem mexer no boot):                     systemctl stop doom-funk; systemctl start getty@tty1
+# Restart=always: sair do jogo pelo menu reabre o jogo em 3 s. Console continua no serial (ttyS0) e no ssh.
+# Roda como root (o shim precisa de /dev/mem para os buffers da FPGA; teclado/controle via evdev).
 [Unit]
-Description=Doom funk mandelao no HDMI (tty1)
-After=systemd-user-sessions.service sound.target
+Description=doom-funk: crispy-doom + funk mandelao no HDMI (tty1)
+After=systemd-user-sessions.service systemd-modules-load.service sound.target
 Conflicts=getty@tty1.service
+After=getty@tty1.service
+# se o jogo cair em loop, desiste depois de 5 tentativas em 60 s
+StartLimitIntervalSec=60
+StartLimitBurst=5
 
 [Service]
+Type=simple
+Environment=HOME=/root
 ExecStart=/usr/local/bin/doom-funk
-Restart=on-failure
+Restart=always
 RestartSec=3
 TTYPath=/dev/tty1
-StandardInput=tty
+TTYReset=yes
+TTYVHangup=yes
+StandardInput=tty-force
 StandardOutput=journal
 StandardError=journal
+KillSignal=SIGINT
+TimeoutStopSec=10
 
 [Install]
 WantedBy=multi-user.target

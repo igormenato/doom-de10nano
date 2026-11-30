@@ -30,7 +30,7 @@ crispy-doom + freedoom2 rodando no **DE10-Nano** (Cyclone V SoC), com vídeo e �
   - 0x30 A_PLAYED
   - 0x100.. CSR de áudio (0x110 A_RPTR, 0x114 A_UNDERRUN)
   - Mapa completo em [docs/fpga-video.md](docs/fpga-video.md).
-- **Fit:** 488 ALMs (1%), 5 blocos de RAM, 1 PLL. Quartus Prime Lite 25.1std, sem Platform Designer.
+- **Fit (vídeo+áudio):** 856 ALMs (2%), 7 blocos de RAM, 2 PLLs, timing fecha com folga (pior slack: setup 22.4 ns, hold 0.114 ns). Quartus Prime Lite 25.1std, sem Platform Designer. O `fpga/build.sh` reproduz o rbf da placa byte a byte (sha256 b4b8868f…).
 
 ## estrutura
 | pasta | o quê |
@@ -43,7 +43,7 @@ crispy-doom + freedoom2 rodando no **DE10-Nano** (Cyclone V SoC), com vídeo e �
 | `artifacts/` | binários, ignorados pelo git. Veja [artifacts/README.md](artifacts/README.md) e `./fetch-artifacts.sh` |
 
 ## como compilar
-1. **FPGA:** no laptop, com Quartus 25.1std Lite no PATH, rode `fpga/build.sh`. Ele gera `artifacts/soc_system.rbf` (compactado; MSEL FPPx32).
+1. **FPGA:** no laptop, rode `PATH=/home/igor/altera_lite/25.1std/quartus/bin:$PATH fpga/build.sh` (~4 min). Ele gera `artifacts/soc_system.built.rbf` (compactado; MSEL FPPx32) e confere se o timing fecha.
    - simulação: `make -C fpga/sim/video` e `make -C fpga/sim/audio run`.
 2. **Imagem SD (U-Boot + kernel + rootfs):** siga [sdimage/README.md](sdimage/README.md). Usa Debian 13 x86_64, gcc-arm-linux-gnueabihf 14, debootstrap e qemu-arm.
 3. **Driver de áudio:** `make -C linux/snd-de10-hdmi KDIR=/caminho/linux-6.12.120`. A árvore precisa estar compilada com `sdimage/kernel/kernel.config`. Depois instale em `/lib/modules/6.12.120-de10/updates/`.
@@ -72,6 +72,16 @@ crispy-doom + freedoom2 rodando no **DE10-Nano** (Cyclone V SoC), com vídeo e �
   - `verify-board.sh` faz o check geral
 - **controle PS3 com fio:** [docs/controle-ps3.md](docs/controle-ps3.md). Precisa do modo host no OTG: `de10-usb-mode`.
 
+## autostart (opcional, desligado por padrão)
+`doom-funk.service` faz a placa entrar direto no jogo no HDMI (tty1) a cada boot. Se o jogo fechar, ele reabre em 3 s.
+O console continua acessível pelo serial (ttyS0, 115200) e pelo ssh.
+```
+systemctl enable --now doom-funk                          # liga (já abre o jogo)
+systemctl disable --now doom-funk; systemctl start getty@tty1   # desliga e volta o login no tty1
+systemctl stop doom-funk; systemctl start getty@tty1      # só fecha agora, sem mexer no boot
+journalctl -u doom-funk -f                                # log
+```
+
 ## resultados (30/11/2026)
 | config (hires 640x400, ALSA) | timedemo demo1 |
 |---|---|
@@ -88,7 +98,7 @@ crispy-doom + freedoom2 rodando no **DE10-Nano** (Cyclone V SoC), com vídeo e �
 - **FPGA:** simulação do vídeo com 0 pixels diferentes em 307200; testbench do áudio pega os 5 mutantes.
 
 ## problemas conhecidos
-- **NUNCA rode `reboot` na placa.** O warm reboot trava o U-Boot SPL. Só desligar e ligar na tomada resolve. O `fpga-quiesce` ajuda, mas não resolve.
+- **Warm reboot:** antes travava o U-Boot SPL. Com o `fpga-quiesce` instalado, passou no teste de 30/11 (15:37): `systemctl reboot` → um só banner do SPL, FPGA carregada pelo U-Boot, ssh de volta em ~40 s, `verify-board.sh` com vídeo 60 fps e áudio OK (log em `artifacts/warmreboot-serial.log`). Se travar de novo, desligue e ligue na tomada. O plano B é carregar o rbf pelo Linux (fpga-manager) em vez do U-Boot.
 - **NUNCA leia endereços físicos aleatórios** com devmem. `devmem 0xFF800000` travou a placa.
   - Só leia 0xFF200000 depois de conferir FPGA em user mode (`0xFF706000 & 7 == 4`) e ponte LW fora de reset (`0xFFD0501C` bit1 == 0). O `verify-board.sh` e o shim já fazem isso.
 - **OTG: rede ou controle, não os dois.** A porta OTG é a rede USB (gadget) **ou** o host do controle PS3. Mudar para host derruba a rede 10.42.0.77, e o hardware precisa de ID pin/VBUS (ver docs/controle-ps3.md).
