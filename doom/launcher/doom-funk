@@ -1,0 +1,26 @@
+#!/bin/sh
+# doom-funk: crispy-doom + freedoom2 + trilha funk mandelão, direto no HDMI do DE10-Nano.
+# Padrão (hires 640x400, uncapped + vsync 60 Hz):
+#   - binário otimizado /usr/local/games/crispy-doom-opt (-O3 cortex-a9/NEON/LTO + R_DrawColumn/R_DrawSpan
+#     reescritos, saída idêntica pixel a pixel)
+#   - shim doomfb-fpga.so: converte o quadro 8-bit numa thread no CPU0 (jogo no CPU1) direto em 3 buffers
+#     na DDR reservada e troca o FB_BASE do fpga-video no vblank (sem tearing)
+# Fallbacks:  DOOMFB_LEGACY=1 doom-funk  -> shim antigo (dumb buffer simpledrm) + crispy do Debian
+#             DOOMFB_MODE=drm doom-funk  -> shim novo sem FPGA direto | DOOMFB=0 -> kmsdrm/GLES (lento)
+#             DOOM_BIN=/usr/games/crispy-doom doom-funk -> binário do Debian
+# Ajustes:    DOOMFB_VSYNC=0 (mailbox, sem travar em 60) | DOOMFB_STATS=1 (fps no stderr a cada 5 s)
+# Uso: doom-funk [args extras do crispy-doom], ex: doom-funk -warp 1  |  doom-funk -timedemo demo1
+CONF=/var/lib/doom-funk
+export SDL_AUDIODRIVER="${SDL_AUDIODRIVER:-alsa}"
+BIN="${DOOM_BIN:-/usr/local/games/crispy-doom-opt}"
+[ -x "$BIN" ] || BIN=/usr/games/crispy-doom
+SHIM=/usr/local/lib/doomfb-fpga.so
+if [ "${DOOMFB_LEGACY:-0}" = 1 ]; then SHIM=/usr/local/lib/doomfb.so; BIN="${DOOM_BIN:-/usr/games/crispy-doom}"; fi
+if [ "${DOOMFB:-1}" = 1 ]; then
+    export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-evdev}"
+    export LD_PRELOAD="$SHIM${LD_PRELOAD:+:$LD_PRELOAD}"
+else
+    export SDL_VIDEODRIVER="${SDL_VIDEODRIVER:-kmsdrm}" SDL_RENDER_DRIVER=opengles2
+fi
+IWAD="${DOOM_IWAD:-/usr/share/games/doom/freedoom2.wad}"
+exec "$BIN" -iwad "$IWAD" -config "$CONF/default.cfg" -extraconfig "$CONF/crispy-doom.cfg" -nogui "$@"

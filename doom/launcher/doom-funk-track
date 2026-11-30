@@ -1,0 +1,14 @@
+#!/bin/sh
+# doom-funk-track: troca a trilha do doom-funk por qualquer .ogg/.mp3/.flac
+# Uso: sudo doom-funk-track /caminho/meu_funk.mp3
+set -e
+PACK=/usr/local/share/doom-funk/pack
+src="$1"
+[ -f "$src" ] || { echo "uso: doom-funk-track arquivo.ogg|mp3|flac" >&2; exit 1; }
+ext=$(echo "${src##*.}" | tr 'A-Z' 'a-z')
+case "$ext" in ogg|mp3|flac) ;; *) echo "formato .$ext não suportado (use ogg, mp3 ou flac)" >&2; exit 1;; esac
+tmp="$PACK/.new.$ext"
+cp "$src" "$tmp"
+rm -f "$PACK"/mandelao.ogg "$PACK"/mandelao.mp3 "$PACK"/mandelao.flac
+mv "$tmp" "$PACK/mandelao.$ext"
+echo "trilha trocada: $PACK/mandelao.$ext (vale pra todas as fases na próxima vez que abrir o jogo)"

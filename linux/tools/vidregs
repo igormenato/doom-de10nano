@@ -1,0 +1,20 @@
+#!/bin/sh
+# Dump the fpga-video registers on the lightweight bridge (0xFF200000).
+# usage: vidregs            dump
+#        vidregs i2c REG    read ADV7513 register REG (hex, e.g. 42)
+#        vidregs i2cw REG V write ADV7513 register
+B=0xff200000
+r() { busybox devmem $(printf 0x%x $((B + $1))) 32; }
+w() { busybox devmem $(printf 0x%x $((B + $1))) 32 $2; }
+i2c_wait() { while [ $(( $(r 0x18) & 0x100 )) -ne 0 ]; do :; done; }
+case "$1" in
+  i2c)  w 0x18 $(( (1<<16) | (0x$2 << 8) )); i2c_wait; v=$(r 0x18)
+        printf "adv7513[0x%s] = 0x%02x%s\n" "$2" $((v & 0xff)) "$( [ $((v & 0x200)) -ne 0 ] && echo ' (NACK)')"; exit;;
+  i2cw) w 0x18 $(( (0x$2 << 8) | 0x$3 )); i2c_wait; exit;;
+esac
+for n in "0x00 ID" "0x04 CTRL" "0x08 FB_BASE" "0x0C STATUS" "0x10 FRAMES" "0x14 UNDERFLOW" \
+         "0x18 I2C" "0x1C WORDS" "0x20 STALLS" "0x24 POS" "0x28 FIFO" "0x2C SCRATCH" \
+         "0x30 A_PLAYED" "0x100 A_CTRL" "0x104 A_BASE" "0x108 A_SIZE" "0x10C A_WPTR" "0x110 A_RPTR" \
+         "0x114 A_UNDERRUN" "0x118 A_LEVEL" "0x11C A_ID"; do
+  set -- $n; printf "%-10s %s\n" "$2" "$(r $1)"
+done

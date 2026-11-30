@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Terasic DE10-Nano. HPS side is identical to DE0-Nano-SoC (Atlas):
+ * KSZ9031 RGMII PHY on gmac1, USB3300 ULPI on usb1, microSD on mmc0,
+ * UART0 console, ADXL345 on i2c0, HPS LED on GPIO53 (portb 24).
+ * Derived from mainline socfpga_cyclone5_de0_nano_soc.dts.
+ */
+#include "socfpga_cyclone5_de0_nano_soc.dts"
+
+/ {
+	model = "Terasic DE10-Nano";
+	compatible = "terasic,de10-nano", "terasic,de0-atlas", "altr,socfpga-cyclone5", "altr,socfpga";
+
+	chosen {
+		bootargs = "console=ttyS0,115200";
+		stdout-path = "serial0:115200n8";
+	};
+};

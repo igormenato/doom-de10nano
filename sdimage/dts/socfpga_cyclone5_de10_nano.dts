@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Terasic DE10-Nano. HPS side is identical to DE0-Nano-SoC (Atlas):
+ * KSZ9031 RGMII PHY on gmac1, USB3300 ULPI on usb1, microSD on mmc0,
+ * UART0 console, ADXL345 on i2c0, HPS LED on GPIO53 (portb 24).
+ * Derived from mainline socfpga_cyclone5_de0_nano_soc.dts.
+ *
+ * 2026-11-30 (fpga-video): top 16 MiB of DDR (0x3F000000) reserved for the
+ * FPGA scanout; first 640x480 XRGB8888 frame exposed as simple-framebuffer
+ * (simpledrm -> /dev/dri/card0 + /dev/fb0).
+ */
+#include "socfpga_cyclone5_de0_nano_soc.dts"
+
+/ {
+	model = "Terasic DE10-Nano";
+	compatible = "terasic,de10-nano", "terasic,de0-atlas", "altr,socfpga-cyclone5", "altr,socfpga";
+
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		fpga_fb: framebuffer@3f000000 {
+			reg = <0x3f000000 0x01000000>;
+			no-map;
+		};
+	};
+
+	chosen {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+		bootargs = "console=ttyS0,115200";
+		stdout-path = "serial0:115200n8";
+
+		framebuffer@3f000000 {
+			compatible = "simple-framebuffer";
+			reg = <0x3f000000 (640 * 480 * 4)>;
+			width = <640>;
+			height = <480>;
+			stride = <(640 * 4)>;
+			format = "x8r8g8b8";
+			status = "okay";
+		};
+	};
+
+	soc {
+		/* FPGA design ID/status registers on the lightweight bridge */
+		fpga_video_regs: fpga-video@ff200000 {
+			compatible = "generic-uio";
+			reg = <0xff200000 0x1000>;
+			status = "disabled";
+		};
+	};
+};

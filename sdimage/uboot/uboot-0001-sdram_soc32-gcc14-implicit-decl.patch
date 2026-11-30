@@ -1,0 +1,14 @@
+diff --git a/drivers/ddr/altera/sdram_soc32.c b/drivers/ddr/altera/sdram_soc32.c
+index 24804d66..1d2776ca 100644
+--- a/drivers/ddr/altera/sdram_soc32.c
++++ b/drivers/ddr/altera/sdram_soc32.c
+@@ -52,7 +52,9 @@ void sdram_init_ecc_bits(void)
+ 			 * so that the defined timeout is valid.
+ 			 */
+ 			debug("%s: %d\n", __func__, __LINE__);
++#if defined(CONFIG_HW_WATCHDOG) || defined(CONFIG_WATCHDOG)
+ 			hw_watchdog_init();
++#endif
+ 		} else {
+ 			/*
+ 			 * If the HW watchdog is NOT enabled,

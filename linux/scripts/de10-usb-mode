@@ -1,0 +1,50 @@
+#!/bin/bash
+# de10-usb-mode: porta micro-USB OTG do DE10-Nano (dwc2 @ ffb40000, PHY USB3300).
+#   status          mostra o modo atual, g_ether/usb0 e o que está plugado
+#   host            prepara pra controle (hid-sony, joydev) e, se o dtb com role-switch estiver
+#                   instalado, força host na hora. SEM o dtb: o modo muda sozinho pelo pino ID
+#                   quando você pluga um adaptador OTG (ID aterrado) — não precisa rodar nada.
+#   gadget          volta pra rede USB (g_ether + usb0 dhcp, 10.42.0.77)
+#   install-dtb     instala o dtb com usb-role-switch (backup em /boot/pre-usb-rolesw/); vale no próximo power cycle
+#   restore-dtb     volta o dtb anterior
+# Aviso: host derruba o ssh pela usb0 (a mesma porta). Use o console serial ou um monitor/teclado.
+set -u
+CTL=ffb40000.usb
+ROLE=/sys/class/usb_role/$CTL-role-switch/role
+DTB=socfpga_cyclone5_de10_nano.dtb
+ROLESW_DTB=/usr/local/share/de10-usb/rolesw.dtb
+has_rolesw() { [ -w "$ROLE" ]; }
+case "${1:-status}" in
+status)
+    if has_rolesw; then echo "role-switch: $(cat $ROLE)"; else echo "role-switch: não (dtb padrão, dr_mode=otg -> pino ID decide)"; fi
+    grep -q '^g_ether ' /proc/modules && echo "g_ether: carregado" || echo "g_ether: não carregado"
+    ip -br addr show usb0 2>/dev/null || echo "usb0: não existe"
+    echo "dispositivos USB (host):"; for d in /sys/bus/usb/devices/*-*; do [ -f $d/idVendor ] && echo "  $(cat $d/idVendor):$(cat $d/idProduct) $(cat $d/product 2>/dev/null)"; done
+    echo "controles:"; awk '/^N: /{n=$0} /^H: .*js[0-9]/{print "  " n}' /proc/bus/input/devices
+    ;;
+host)
+    modprobe hid-sony; modprobe joydev
+    if has_rolesw; then
+        echo "forçando host via $ROLE (a rede usb0 cai agora)"; sync; echo host > "$ROLE"
+    else
+        echo "sem role-switch no dtb: o dwc2 vira host sozinho quando o adaptador OTG (pino ID no GND) é plugado."
+        echo "módulos prontos (hid-sony, joydev). Plugue: placa -> adaptador OTG -> cabo do DS3."
+    fi
+    ;;
+gadget)
+    if has_rolesw; then echo device > "$ROLE"; fi
+    modprobe g_ether
+    sleep 2; ifup usb0 2>/dev/null || true
+    ip -br addr show usb0
+    ;;
+install-dtb)
+    [ -f "$ROLESW_DTB" ] || { echo "falta $ROLESW_DTB"; exit 1; }
+    mkdir -p /boot/pre-usb-rolesw && cp -n /boot/$DTB /boot/pre-usb-rolesw/$DTB
+    cp "$ROLESW_DTB" /boot/$DTB && sync
+    echo "instalado. desliga e liga o 5V (NÃO use reboot). depois: de10-usb-mode status"
+    ;;
+restore-dtb)
+    cp /boot/pre-usb-rolesw/$DTB /boot/$DTB && sync && echo "dtb original de volta; desliga e liga o 5V."
+    ;;
+*) sed -n 2,12p "$0"; exit 1 ;;
+esac

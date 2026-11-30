@@ -1,0 +1,19 @@
+#!/bin/sh
+# /usr/lib/systemd/system-shutdown/fpga-quiesce  (runs last, right before reboot/poweroff)
+# A warm reset with the FPGA configured and f2sdram traffic running hangs the
+# U-Boot SPL (seen 2026-11-30 12:36). Stop the FPGA masters, put the f2sdram
+# ports and bridges in reset, and pull nCONFIG so the FPGA is unconfigured,
+# i.e. the same state as after power-on. U-Boot reloads soc_system.rbf.
+D="/bin/busybox devmem"
+stat=$($D 0xff706000 32)
+brg=$($D 0xffd0501c 32)
+if [ $((stat & 7)) -eq 4 ] && [ $((brg & 2)) -eq 0 ]; then
+  $D 0xff200004 32 0x8    # video: dma_en=0 (scanout stops after current burst)
+  $D 0xff200100 32 0x0    # audio: EN=0
+  sleep 0.1
+fi
+$D 0xffc25080 32 0x0      # fpgaportrst: all f2sdram ports in reset
+$D 0xffd0501c 32 0x7      # brgmodrst: hps2fpga, lwhps2fpga, fpga2hps in reset
+ctrl=$($D 0xff706004 32)
+$D 0xff706004 32 $(( ctrl | 0x5 ))   # fpgamgr ctrl: en=1, nconfigpull=1 -> FPGA reset/unconfigured
+exit 0

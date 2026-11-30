@@ -1,0 +1,10 @@
+# Fixes on top of socfpga_de10_nano_defconfig (u-boot-socfpga socfpga_v2025.07)
+# 1) WDT: TARGET_SOCFPGA_GEN5 selects DESIGNWARE_WATCHDOG, which needs WDT; without it SPL fails to build
+CONFIG_WDT=y
+# 2) Altera commit 35abb4f1 fixed raw-mode MMC boot only in socfpga_cyclone5_defconfig;
+#    without these the SPL would read u-boot.img from absolute sector 0x200 instead of A2-partition+0x200.
+CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_USE_PARTITION=y
+CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_USE_PARTITION_TYPE=y
+CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_PARTITION_TYPE=0xa2
+CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_USE_SECTOR=y
+CONFIG_SYS_MMCSD_RAW_MODE_U_BOOT_SECTOR=0x200

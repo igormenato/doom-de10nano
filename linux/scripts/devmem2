@@ -1,0 +1,5 @@
+#!/bin/sh
+# compat shim: devmem2 ADDR [b|h|w [VALUE]] -> busybox devmem ADDR [8|16|32 [VALUE]]
+a=$1; t=${2:-w}; v=$3
+case $t in b) w=8;; h) w=16;; *) w=32;; esac
+exec busybox devmem "$a" $w $v

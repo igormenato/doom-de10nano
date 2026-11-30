@@ -1,0 +1,241 @@
+--- perf/r_draw.orig.c	2026-11-30 14:46:18.362683099 -0300
++++ perf/r_draw.opt.c	2026-11-30 14:46:18.402683049 -0300
+@@ -104,80 +104,65 @@
+ // [crispy] replace R_DrawColumn() with Lee Killough's implementation
+ // found in MBF to fix Tutti-Frutti, taken from mbfsrc/R_DRAW.C:99-1979
+ 
+-void R_DrawColumn (void) 
+-{ 
+-    int			count; 
+-    pixel_t*		dest;
+-    fixed_t		frac;
+-    fixed_t		fracstep;	 
+-    int			heightmask = dc_texheight - 1;
+- 
+-    count = dc_yh - dc_yl; 
+-
+-    // Zero length, column does not exceed a pixel.
+-    if (count < 0) 
+-	return; 
+-				 
+-#ifdef RANGECHECK 
+-    if ((unsigned)dc_x >= SCREENWIDTH
+-	|| dc_yl < 0
+-	|| dc_yh >= SCREENHEIGHT) 
+-	I_Error ("R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x); 
+-#endif 
+-
+-    // Framebuffer destination address.
+-    // Use ylookup LUT to avoid multiply with ScreenWidth.
+-    // Use columnofs LUT for subwindows? 
+-    dest = ylookup[dc_yl] + columnofs[flipviewwidth[dc_x]];
+-
+-    // Determine scaling,
+-    //  which is the only mapping to be done.
+-    fracstep = dc_iscale; 
+-    frac = dc_texturemid + (dc_yl-centery)*fracstep; 
+-
+-    // Inner loop that does the actual texture mapping,
+-    //  e.g. a DDA-lile scaling.
+-    // This is as fast as it gets.
+-
+-  // heightmask is the Tutti-Frutti fix -- killough
+-  if (dc_texheight & heightmask) // not a power of 2 -- killough
+-  {
+-    heightmask++;
+-    heightmask <<= FRACBITS;
+-
+-    if (frac < 0)
+-	while ((frac += heightmask) < 0);
++void R_DrawColumn (void)
++{
++    // [doom-funk] same output as Killough's loop, but everything the inner loop needs is
++    // kept in locals: the byte stores through dest may alias any global, so with globals
++    // GCC reloads dc_source/dc_colormap/dc_brightmap on every pixel.
++    int count = dc_yh - dc_yl;
++    if (count < 0)
++	return;
++#ifdef RANGECHECK
++    if ((unsigned)dc_x >= SCREENWIDTH || dc_yl < 0 || dc_yh >= SCREENHEIGHT)
++	I_Error ("R_DrawColumn: %i to %i at %i", dc_yl, dc_yh, dc_x);
++#endif
++    pixel_t *dest = ylookup[dc_yl] + columnofs[flipviewwidth[dc_x]];
++    const fixed_t fracstep = dc_iscale;
++    fixed_t frac = dc_texturemid + (dc_yl-centery)*fracstep;
++    const byte *const src = dc_source;
++    const byte *const bm = dc_brightmap;
++    const lighttable_t *const cm0 = dc_colormap[0], *const cm1 = dc_colormap[1];
++    const int sw = SCREENWIDTH;
++    int heightmask = dc_texheight - 1;
++
++    if (dc_texheight & heightmask)
++    {
++	heightmask++;
++	heightmask <<= FRACBITS;
++	if (frac < 0)
++	    while ((frac += heightmask) < 0);
++	else
++	    while (frac >= heightmask)
++		frac -= heightmask;
++	do
++	{
++	    const byte s = src[frac>>FRACBITS];
++	    *dest = (bm[s] ? cm1 : cm0)[s];
++	    dest += sw;
++	    if ((frac += fracstep) >= heightmask)
++		frac -= heightmask;
++	} while (count--);
++    }
+     else
+-	while (frac >= heightmask)
+-	    frac -= heightmask;
+-
+-    do
+-    {
+-	// [crispy] brightmaps
+-	const byte source = dc_source[frac>>FRACBITS];
+-	*dest = dc_colormap[dc_brightmap[source]][source];
+-
+-	dest += SCREENWIDTH;
+-	if ((frac += fracstep) >= heightmask)
+-	    frac -= heightmask;
+-    } while (count--);
+-  }
+-  else // texture height is a power of 2 -- killough
+-  {
+-    do 
+     {
+-	// Re-map color indices from wall texture column
+-	//  using a lighting/special effects LUT.
+-	// [crispy] brightmaps
+-	const byte source = dc_source[(frac>>FRACBITS)&heightmask];
+-	*dest = dc_colormap[dc_brightmap[source]][source];
+-	
+-	dest += SCREENWIDTH; 
+-	frac += fracstep;
+-	
+-    } while (count--); 
+-  }
+-} 
++	count++;
++	while (count >= 2)
++	{
++	    const byte s0 = src[(frac>>FRACBITS)&heightmask];
++	    const byte s1 = src[((frac+fracstep)>>FRACBITS)&heightmask];
++	    dest[0] = (bm[s0] ? cm1 : cm0)[s0];
++	    dest[sw] = (bm[s1] ? cm1 : cm0)[s1];
++	    dest += 2*sw;
++	    frac += 2*fracstep;
++	    count -= 2;
++	}
++	if (count)
++	{
++	    const byte s = src[(frac>>FRACBITS)&heightmask];
++	    *dest = (bm[s] ? cm1 : cm0)[s];
++	}
++    }
++}
+ 
+ 
+ 
+@@ -790,63 +775,46 @@
+ 
+ //
+ // Draws the actual span.
+-void R_DrawSpan (void) 
+-{ 
+-//  unsigned int position, step;
+-    pixel_t *dest;
+-    int count;
+-    int spot;
+-    unsigned int xtemp, ytemp;
+-
++void R_DrawSpan (void)
++{
++    // [doom-funk] locals instead of globals in the inner loop (byte stores alias globals),
++    // and a contiguous destination pointer when the view is not mirrored.
+ #ifdef RANGECHECK
+-    if (ds_x2 < ds_x1
+-	|| ds_x1<0
+-	|| ds_x2>=SCREENWIDTH
+-	|| (unsigned)ds_y>SCREENHEIGHT)
+-    {
+-	I_Error( "R_DrawSpan: %i to %i at %i",
+-		 ds_x1,ds_x2,ds_y);
+-    }
+-//	dscount++;
++    if (ds_x2 < ds_x1 || ds_x1<0 || ds_x2>=SCREENWIDTH || (unsigned)ds_y>SCREENHEIGHT)
++	I_Error( "R_DrawSpan: %i to %i at %i", ds_x1,ds_x2,ds_y);
+ #endif
+-
+-    // Pack position and step variables into a single 32-bit integer,
+-    // with x in the top 16 bits and y in the bottom 16 bits.  For
+-    // each 16-bit part, the top 6 bits are the integer part and the
+-    // bottom 10 bits are the fractional part of the pixel position.
+-
+-/*
+-    position = ((ds_xfrac << 10) & 0xffff0000)
+-             | ((ds_yfrac >> 6)  & 0x0000ffff);
+-    step = ((ds_xstep << 10) & 0xffff0000)
+-         | ((ds_ystep >> 6)  & 0x0000ffff);
+-*/
+-
+-//  dest = ylookup[ds_y] + columnofs[ds_x1];
+-
+-    // We do not check for zero spans here?
+-    count = ds_x2 - ds_x1;
+-
+-    do
++    unsigned int xfrac = ds_xfrac, yfrac = ds_yfrac;
++    const unsigned int xstep = ds_xstep, ystep = ds_ystep;
++    const byte *const src = ds_source;
++    const byte *const bm = ds_brightmap;
++    const lighttable_t *const cm0 = ds_colormap[0], *const cm1 = ds_colormap[1];
++    pixel_t *const row = ylookup[ds_y];
++    int x = ds_x1;
++    const int x2 = ds_x2;
++
++    if (flipviewwidth[x] == x && flipviewwidth[x2] == x2)
++    {
++	pixel_t *dest = row + columnofs[x];
++	int count = x2 - x + 1;
++	while (count-- > 0)
++	{
++	    const byte s = src[((yfrac >> 10) & 0x0fc0) | ((xfrac >> 16) & 0x3f)];
++	    *dest++ = (bm[s] ? cm1 : cm0)[s];
++	    xfrac += xstep;
++	    yfrac += ystep;
++	}
++    }
++    else
+     {
+-	byte source;
+-	// Calculate current texture index in u,v.
+-        // [crispy] fix flats getting more distorted the closer they are to the right
+-        ytemp = (ds_yfrac >> 10) & 0x0fc0;
+-        xtemp = (ds_xfrac >> 16) & 0x3f;
+-        spot = xtemp | ytemp;
+-
+-	// Lookup pixel from flat texture tile,
+-	//  re-index using light/colormap.
+-	source = ds_source[spot];
+-	dest = ylookup[ds_y] + columnofs[flipviewwidth[ds_x1++]];
+-	*dest = ds_colormap[ds_brightmap[source]][source];
+-
+-//      position += step;
+-        ds_xfrac += ds_xstep;
+-        ds_yfrac += ds_ystep;
+-
+-    } while (count--);
++	for (; x <= x2; x++)
++	{
++	    const byte s = src[((yfrac >> 10) & 0x0fc0) | ((xfrac >> 16) & 0x3f)];
++	    row[columnofs[flipviewwidth[x]]] = (bm[s] ? cm1 : cm0)[s];
++	    xfrac += xstep;
++	    yfrac += ystep;
++	}
++    }
++    ds_x1 = x2 + 1; ds_xfrac = xfrac; ds_yfrac = yfrac;
+ }
+ 
+ 

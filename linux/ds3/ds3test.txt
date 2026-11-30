@@ -1,0 +1,23 @@
+wait 9
+shot 0_start
+press BTN_START 0.08
+wait 1.5
+shot 1_menu_open
+press BTN_START 0.08
+wait 1.5
+press BTN_NORTH 0.08
+wait 1.5
+shot 2_automap
+press BTN_NORTH 0.08
+wait 1
+press BTN_TR2 2.5
+wait 0.5
+shot 3_after_fire
+axis ABS_Y 0
+wait 1.5
+axis ABS_Y 128
+axis ABS_RX 255
+wait 0.8
+axis ABS_RX 128
+wait 0.5
+shot 4_moved_turned
