@@ -6,16 +6,15 @@ Precisa de:
 - o cabo USB do controle (mini-USB → USB-A).
 - o monitor HDMI ligado na placa.
 
-A porta OTG é a mesma da rede USB (`ssh` em `10.42.0.77`). Com o controle, a rede cai. Deixe o mini-USB da **UART** no notebook, ou use o monitor.
+A porta OTG (micro-USB) é o controle. Console: mini-USB UART. Rede: RJ45.
 
 ## passo a passo
 
-1. Com a placa ligada, tire o cabo micro-USB do notebook (a rede USB cai).
-2. Plugue placa → adaptador OTG → cabo → controle **antes** de abrir o jogo (o crispy só procura controle na inicialização).
-3. Aperte o botão **PS**. Os LEDs piscam e um deles fica aceso.
-4. Abra o jogo pelo serial (ou deixe o autostart ligado): `doom-funk`.
+1. Plugue placa → adaptador OTG → cabo → controle **antes** de abrir o jogo (o crispy só procura controle na inicialização).
+2. Aperte o botão **PS**. Os LEDs piscam e um deles fica aceso.
+3. Abra o jogo pelo serial (ou deixe o autostart ligado): `doom-funk`.
    `de10-usb-mode status` mostra se o controle apareceu (linha "controles:").
-5. Botões:
+4. Botões:
    - analógico esquerdo: anda e passo lateral
    - analógico direito: vira
    - **R2**: atira · **quadrado**: usar/abrir porta · **L2** (segurar): correr
@@ -23,11 +22,10 @@ A porta OTG é a mesma da rede USB (`ssh` em `10.42.0.77`). Com o controle, a re
    - **bola / X**: arma anterior / próxima
    - **start**: menu (direcional ou analógico navega, **R2** confirma, **quadrado** volta) · **triângulo**: mapa
    - aperte start e triângulo; se segurar, o jogo abre e fecha de novo (o crispy retoggle a cada 5 tics).
-6. Para voltar a rede: saia do jogo, tire o adaptador, ligue o micro-USB no notebook e no serial `de10-usb-mode gadget`. Em alguns segundos `ssh` em `10.42.0.77` volta.
 
 ## se a placa não virar host sozinha
 
-Pelo serial: `de10-usb-mode install-dtb`, depois **desliga e liga o 5 V** (`reboot` a quente ainda pode travar). Com esse dtb a placa sobe em modo rede, `de10-usb-mode host` troca para controle na hora e `de10-usb-mode gadget` volta para rede. Para desfazer: `de10-usb-mode restore-dtb` + desliga/liga o 5 V.
+O dwc2 segue o pino ID: adaptador OTG (ID no GND) = host. Se não aparecer nada em `de10-usb-mode status`, pelo serial: `de10-usb-mode install-dtb`, depois **desliga e liga o 5 V** (`reboot` a quente ainda pode travar). Com esse dtb, `de10-usb-mode host` força host. Para desfazer: `de10-usb-mode restore-dtb` + desliga/liga o 5 V.
 
 Se o controle acender e não responder, `evtest` no "Sony PLAYSTATION(R)3 Controller" confirma se os botões chegam. A porta OTG dá pouca corrente; se o LED ficar piscando, use um hub USB com fonte.
 

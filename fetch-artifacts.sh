@@ -1,7 +1,13 @@
 #!/bin/sh
-# copia os binários atuais para artifacts/ (rode no laptop, placa em 10.42.0.77 via USB). Não apaga nada.
+# copia os binários atuais para artifacts/ (rode no laptop, placa na LAN). Não apaga nada.
+# uso: BOARD=root@<ip-eth0> ./fetch-artifacts.sh
 set -e; cd "$(dirname "$0")/artifacts"
-B=root@10.42.0.77; P=${DOOM_PASS:-doom}
+if [ -z "${BOARD:-}" ]; then
+  echo "uso: BOARD=root@<ip-eth0> $0" >&2
+  exit 1
+fi
+B=$BOARD
+P=${DOOM_PASS:-doom}
 for f in ~/de10-nano-trixie.img.xz ~/u-boot-with-spl-autoboot.sfp; do [ -f "$f" ] && cp -n "$f" . ; done
 for f in /boot/soc_system.rbf /usr/local/games/crispy-doom-opt /usr/local/lib/doomfb-fpga.so /usr/local/lib/doomfb.so \
          /usr/local/bin/drmgrab /usr/local/bin/fpgagrab /usr/local/bin/fbtest /usr/local/bin/audiotool \

@@ -1,9 +1,13 @@
 #!/bin/sh
-# Laptop -> placa já ligada (USB gadget 10.42.0.77).
-# Copia RBF, driver, conf, ferramentas e o doom; corre install-doom-funk.sh.
+# Laptop -> placa na LAN (eth0 DHCP). Copia RBF, driver, ferramentas e o doom.
+# uso: BOARD=root@<ip> ./provision-board.sh
 set -eu
 ROOT=$(cd "$(dirname "$0")" && pwd)
-B=${BOARD:-root@10.42.0.77}
+if [ -z "${BOARD:-}" ]; then
+  echo "uso: BOARD=root@<ip-eth0> $0" >&2
+  exit 1
+fi
+B=$BOARD
 P=${DOOM_PASS:-doom}
 SSHO="-o StrictHostKeyChecking=accept-new -o ConnectTimeout=5"
 SSH="sshpass -p $P ssh $SSHO $B"
@@ -19,11 +23,11 @@ if [ -f "$A/soc_system.rbf" ]; then
 fi
 
 $SCP "$ROOT/linux/conf/asound.conf" "$B:/etc/asound.conf"
-$SSH "mkdir -p /etc/modules-load.d /etc/modprobe.d /usr/lib/systemd/system-shutdown /usr/local/bin"
-$SCP "$ROOT/linux/conf/modules-load.d/de10-hdmi.conf" "$ROOT/linux/conf/modules-load.d/g_ether.conf" "$B:/etc/modules-load.d/"
-$SCP "$ROOT/linux/conf/modprobe.d/g_ether.conf" "$B:/etc/modprobe.d/"
+$SSH "mkdir -p /etc/modules-load.d /usr/lib/systemd/system-shutdown /usr/local/bin"
+$SCP "$ROOT/linux/conf/modules-load.d/de10-hdmi.conf" "$B:/etc/modules-load.d/"
 $SCP "$ROOT/linux/scripts/fpga-quiesce" "$B:/usr/lib/systemd/system-shutdown/fpga-quiesce"
 $SSH "chmod 755 /usr/lib/systemd/system-shutdown/fpga-quiesce"
+$SSH "rm -f /etc/modules-load.d/g_ether.conf /etc/modprobe.d/g_ether.conf; rmmod g_ether 2>/dev/null || true"
 $SCP "$ROOT/linux/scripts/verify-board.sh" "$ROOT/linux/scripts/de10-usb-mode" "$ROOT/linux/tools/vidregs" "$B:/usr/local/bin/"
 $SSH "chmod 755 /usr/local/bin/verify-board.sh /usr/local/bin/de10-usb-mode /usr/local/bin/vidregs"
 

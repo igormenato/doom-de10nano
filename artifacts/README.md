@@ -1,6 +1,6 @@
 # artifacts
 
-Binários, ignorados pelo git. `./fetch-artifacts.sh` copia da placa / de `~`, ou reconstrua:
+Binários, ignorados pelo git. `BOARD=root@<ip> ./fetch-artifacts.sh` copia da placa na LAN / de `~`, ou reconstrua:
 
 | arquivo | origem | reconstruir |
 |---|---|---|

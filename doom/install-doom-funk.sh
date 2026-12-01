@@ -19,7 +19,7 @@ install -m644 doomfb-fpga.so /usr/local/lib/doomfb-fpga.so
 [ -f doomfb.so ] && install -m644 doomfb.so /usr/local/lib/doomfb.so
 [ -f crispy-doom-opt ] && install -D -m755 crispy-doom-opt /usr/local/games/crispy-doom-opt
 install -m644 doom-funk.service /etc/systemd/system/doom-funk.service
-systemctl daemon-reload            # NÃO habilita o autostart
+systemctl daemon-reload 2>/dev/null || true   # NÃO habilita o autostart; no-op no chroot da imagem
 mkdir -p "$CONF" "$PACK"
 if [ -d config ]; then
   [ -f "$CONF/default.cfg" ] || install -m644 config/default.cfg "$CONF/"

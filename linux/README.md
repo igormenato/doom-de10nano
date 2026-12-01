@@ -2,11 +2,11 @@
 
 Driver ALSA, ferramentas, scripts de placa e suporte ao DualShock 3.
 
-Na placa já gravada, `./provision-board.sh` (no laptop) instala driver, conf, ferramentas e o doom.
+A imagem SD já leva driver, tools e (com `artifacts/doomfb-fpga.so`) o doom. Atualizar uma placa na LAN: `BOARD=root@<ip-eth0> ./provision-board.sh`.
 
 ## na placa
 
-- `snd-de10-hdmi.ko` → `/lib/modules/$(uname -r)/updates/` + `depmod`; `conf/modules-load.d/` e `conf/modprobe.d/` → `/etc`
+- `snd-de10-hdmi.ko` → `/lib/modules/$(uname -r)/updates/` + `depmod`; `conf/modules-load.d/de10-hdmi.conf` → `/etc`
 - `conf/asound.conf` → `/etc/asound.conf` (`default` reamostra; `aplay` de 44.1 kHz direto no `hw` falha)
 - ferramentas e scripts → `/usr/local/bin`
 - `fpga-quiesce` → `/usr/lib/systemd/system-shutdown/`
@@ -42,7 +42,7 @@ A árvore do kernel precisa ter sido compilada com `sdimage/kernel/kernel.config
 |---|---|
 | `verify-board.sh` | check de vídeo 60 fps, I2C do ADV7513 e áudio ALSA |
 | `fpga-quiesce` | hook de shutdown: desliga DMA/áudio e desconfigura a FPGA (warm reboot) |
-| `de10-usb-mode` | `status` / `host` / `gadget` / `install-dtb` / `restore-dtb` |
+| `de10-usb-mode` | `status` / `host` / `install-dtb` / `restore-dtb` (OTG → DS3) |
 | `devmem2` | shim para `busybox devmem` |
 
 ## DualShock 3 (`ds3/`)

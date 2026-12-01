@@ -7,11 +7,10 @@ REPO=$(cd "$HERE/.." && pwd)
 KREL=$(cat "$K/include/config/kernel.release")
 CC=${CROSS_COMPILE:-arm-linux-gnueabihf-}gcc
 make -C "$K" ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- INSTALL_MOD_PATH="$R" INSTALL_MOD_STRIP=1 modules_install >/dev/null
-# board files (ALSA, USB gadget, tools, FPGA shutdown hook)
+# board files (ALSA, tools, FPGA shutdown hook)
 install -m644 "$REPO/linux/conf/asound.conf" "$R/etc/asound.conf"
 install -D -m644 "$REPO/linux/conf/modules-load.d/de10-hdmi.conf" "$R/etc/modules-load.d/de10-hdmi.conf"
-install -D -m644 "$REPO/linux/conf/modules-load.d/g_ether.conf" "$R/etc/modules-load.d/g_ether.conf"
-install -D -m644 "$REPO/linux/conf/modprobe.d/g_ether.conf" "$R/etc/modprobe.d/g_ether.conf"
+rm -f "$R/etc/modules-load.d/g_ether.conf" "$R/etc/modprobe.d/g_ether.conf"
 install -D -m755 "$REPO/linux/scripts/fpga-quiesce" "$R/usr/lib/systemd/system-shutdown/fpga-quiesce"
 mkdir -p "$R/usr/local/bin"
 install -m755 "$REPO/linux/scripts/verify-board.sh" "$REPO/linux/scripts/de10-usb-mode" "$R/usr/local/bin/"
@@ -80,13 +79,28 @@ case $t in b) w=8;; h) w=16;; *) w=32;; esac
 exec busybox devmem "$a" $w $v
 EOF
 chmod +x "$R/usr/local/bin/devmem2"
+DOOMST=$HERE/work/doom-install
+rm -rf "$DOOMST"
+mkdir -p "$DOOMST/config"
+cp "$REPO/doom/install-doom-funk.sh" "$REPO/doom/launcher/"* "$DOOMST/"
+cp "$REPO/doom/config/"* "$DOOMST/config/"
+for f in doomfb-fpga.so doomfb.so crispy-doom-opt mandelao.ogg; do
+  [ -f "$REPO/artifacts/$f" ] && cp "$REPO/artifacts/$f" "$DOOMST/"
+done
+if [ -f "$DOOMST/doomfb-fpga.so" ]; then
+  rm -rf "$R/tmp/doom-install"
+  mkdir -p "$R/tmp"
+  cp -a "$DOOMST" "$R/tmp/doom-install"
+else
+  echo "aviso: sem artifacts/doomfb-fpga.so; imagem sem doom-funk"
+fi
 for m in proc sys dev dev/pts; do mount --bind /$m "$R/$m"; done
 trap 'for m in dev/pts dev sys proc; do umount -l "$R/$m"; done' EXIT
 cp /etc/resolv.conf "$R/etc/resolv.conf"
 chroot "$R" /bin/bash -ec "
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C
 apt-get update -q >/dev/null
-apt-get -y -q upgrade >/dev/null
+apt-get -y -q full-upgrade >/dev/null
 echo root:doom | chpasswd
 id igor >/dev/null 2>&1 || useradd -m -s /bin/bash -G sudo,audio,video,input,dialout,plugdev igor
 echo igor:doom | chpasswd
@@ -95,6 +109,10 @@ sed -i 's/^# *en_US.UTF-8/en_US.UTF-8/; s/^# *pt_BR.UTF-8/pt_BR.UTF-8/' /etc/loc
 echo LANG=en_US.UTF-8 > /etc/default/locale
 ln -sf /usr/share/zoneinfo/America/Sao_Paulo /etc/localtime; echo America/Sao_Paulo > /etc/timezone
 depmod -a $KREL
+if [ -f /tmp/doom-install/doomfb-fpga.so ]; then
+  cd /tmp/doom-install && bash install-doom-funk.sh
+  rm -rf /tmp/doom-install
+fi
 rm -f /etc/ssh/ssh_host_*
 apt-get clean; rm -rf /var/lib/apt/lists/*
 "

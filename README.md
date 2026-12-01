@@ -28,7 +28,7 @@ xzcat artifacts/de10-nano-trixie.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync s
 
 O U-Boot carrega `soc_system.rbf` de `/boot`. No serial, `setenv nofpga 1; boot` sobe só o Linux.
 
-SSH pela USB: `root@10.42.0.77`, senha `doom`. Com a placa no ar: `./provision-board.sh` (RBF, driver, ferramentas e doom).
+Console: mini-USB UART, 115200, `root` / `doom`. Rede: cabo RJ45, DHCP em `eth0`. O micro-USB OTG é o DualShock 3.
 
 ```
 doom-funk                  # opcional: -warp 1
@@ -36,10 +36,11 @@ doom-funk -timedemo demo1
 ```
 
 - Trilha (fora do git): [doom/music/README.md](doom/music/README.md)
-- Controle PS3: [docs/controle-ps3.md](docs/controle-ps3.md). A porta OTG é a rede USB ou o controle.
+- Controle PS3: [docs/controle-ps3.md](docs/controle-ps3.md)
 - Autostart no HDMI: `systemctl enable --now doom-funk`
+- Com cabo de rede: `BOARD=root@<ip> ./provision-board.sh`
 
-Se o `reboot` travar no U-Boot, instale o `fpga-quiesce` e desligue/ligue na tomada.
+O `fpga-quiesce` já vai na imagem. Se o `reboot` ainda travar no U-Boot, desligue/ligue na tomada.
 
 ## código
 

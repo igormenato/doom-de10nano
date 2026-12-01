@@ -36,7 +36,7 @@ O env do U-Boot (`CONFIG_ENV_OFFSET=0x4400`, 8 KiB) fica no vão antes de 1 MiB.
 - `root` / `doom`
 - `igor` / `doom` (sudo, audio, video, input, dialout, plugdev)
 
-SSH com senha e root login em `/etc/ssh/sshd_config.d/10-de10.conf`. Host keys geradas no primeiro boot por `regen-ssh-hostkeys.service`. Hostname `de10-nano`, TZ America/Sao_Paulo, getty serial em ttyS0 @115200.
+SSH com senha e root login em `/etc/ssh/sshd_config.d/10-de10.conf` (RJ45, `eth0` DHCP). Host keys geradas no primeiro boot por `regen-ssh-hostkeys.service`. Hostname `de10-nano`, TZ America/Sao_Paulo, getty serial em ttyS0 @115200. O micro-USB OTG é o DualShock 3.
 
 ## boot
 
@@ -44,7 +44,7 @@ BootROM → SPL na partição A2 → `u-boot.img` (A2 + 0x200 setores) → `boot
 
 `boot/boot.cmd` carrega `soc_system.rbf`, habilita as pontes e libera f2sdram (`fpgaportrst=0x3fff`). `setenv nofpga 1; boot` pula a FPGA. Consoles: tty1 (HDMI) e ttyS0.
 
-`assemble-image.sh` gera `boot.scr` a partir de `boot/boot.cmd` e copia `artifacts/soc_system.rbf` para o FAT se o arquivo existir. `configure-rootfs.sh` instala `asound.conf`, o driver ALSA, ferramentas e o `fpga-quiesce`.
+`assemble-image.sh` gera `boot.scr` a partir de `boot/boot.cmd` e copia `artifacts/soc_system.rbf` para o FAT se o arquivo existir. `configure-rootfs.sh` faz `apt-get full-upgrade` (trixie-updates + security), instala `asound.conf`, o driver ALSA, ferramentas, o `fpga-quiesce` e o doom (`install-doom-funk.sh`) quando `artifacts/doomfb-fpga.so` existir.
 
 ## reconstruir
 
