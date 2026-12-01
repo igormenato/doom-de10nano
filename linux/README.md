@@ -2,6 +2,15 @@
 
 Driver ALSA, ferramentas, scripts de placa e suporte ao DualShock 3.
 
+## na placa
+
+- `snd-de10-hdmi.ko` → `/lib/modules/6.12.120-de10/updates/` + `depmod`; `conf/modules-load.d/` e `conf/modprobe.d/` → `/etc`
+- `conf/asound.conf` → `/etc/asound.conf` (`default` reamostra; `aplay` de 44.1 kHz direto no `hw` falha)
+- ferramentas e scripts → `/usr/local/bin`
+- `fpga-quiesce` → `/usr/lib/systemd/system-shutdown/`
+
+`/dev/fb0` é o console do simpledrm. O quadro do HDMI: `fpgagrab out.ppm`. Check geral: `verify-board.sh`.
+
 ## snd-de10-hdmi
 
 Driver out-of-tree: card `DE10HDMI`, playback 48 kHz S16_LE estéreo. O buffer PCM é o ring na DDR (`0x3F200000`, `ioremap_wc`). hw pointer = `A_RPTR`; `A_WPTR` acompanha o `appl_ptr`. Sem mmap — `/etc/asound.conf` faz `default = plug:hw:DE10HDMI,0`.

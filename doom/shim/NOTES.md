@@ -19,6 +19,8 @@ Antes de abrir `/dev/mem`, confere FPGA em user mode (`0xFF706000`) e ponte LW f
 
 Build: `doom/shim/build.sh` → `artifacts/doomfb-fpga.so`.
 
+Fallbacks do launcher: `DOOMFB_LEGACY=1` (shim v1 + crispy do Debian), `DOOMFB=0` (kmsdrm/GLES), `DOOM_BIN=/usr/games/crispy-doom`.
+
 ## `doomfb_v1_drm.c`
 
 Versão antiga: dumb buffer do simpledrm + `DIRTYFB`. Fallback: `DOOMFB_LEGACY=1 doom-funk`.

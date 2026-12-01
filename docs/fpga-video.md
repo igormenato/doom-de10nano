@@ -73,7 +73,15 @@ Ring vazio ⇔ RPTR == WPTR. O escritor deixa pelo menos 8 bytes livres. BASE/SI
 
 ## DDR reservada
 
-16 MiB `no-map` em `0x3F000000` (`sdimage/dts/socfpga_cyclone5_de10_nano.dts`). O `/chosen/simple-framebuffer` (640×480, x8r8g8b8, stride 2560) vira o console via simpledrm (`/dev/fb0`). O ring de áudio (até 128 KiB em `0x3F200000`) e os três buffers do doom cabem na mesma janela.
+16 MiB `no-map` em `0x3F000000`–`0x3FFFFFFF` (`sdimage/dts/socfpga_cyclone5_de10_nano.dts`):
+
+| região | endereço |
+|---|---|
+| console simpledrm (640×480 XRGB, stride 2560) | `0x3F000000` |
+| ring de áudio (até 128 KiB) | `0x3F200000` |
+| buffers do doom (3) | `0x3F400000`, `0x3F600000`, `0x3F800000` |
+
+`/dev/fb0` é o console. O quadro do HDMI está em `FB_BASE`: `fpgagrab out.ppm`.
 
 ## boot
 
@@ -82,6 +90,8 @@ Ring vazio ⇔ RPTR == WPTR. O escritor deixa pelo menos 8 bytes livres. BASE/SI
 Escape no prompt do U-Boot: `setenv nofpga 1; boot`.
 
 No shutdown, `linux/scripts/fpga-quiesce` desliga DMA de vídeo e EN de áudio, zera `fpgaportrst`, põe as pontes em reset e puxa `nconfigpull`. Sem isso, `systemctl reboot` com f2sdram ativo trava o SPL.
+
+Leia a ponte LW (`0xFF200000`) só com FPGA em user mode (`0xFF706000 & 7 == 4`) e ponte fora de reset (`0xFFD0501C` bit 1 == 0). `devmem 0xFF800000` (L3 GPV) trava o barramento.
 
 ## Linux
 
