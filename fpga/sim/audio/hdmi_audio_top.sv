@@ -1,4 +1,4 @@
-// hdmi_audio_top.sv - HPS DDR ring buffer -> ADV7513 I2S.
+// hdmi_audio_top.sv - sim wrapper: HPS DDR ring buffer -> ADV7513 I2S.
 // Two clock domains:
 //   clk_bus   (e.g. 100 MHz): CSR slave on the LW HPS-to-FPGA bridge,
 //                             Avalon-MM read master on an f2sdram port
@@ -26,7 +26,7 @@ module hdmi_audio_top #(
     input  logic [63:0] avm_readdata,
     input  logic        avm_readdatavalid,
     // ADV7513 audio pins
-    output logic        hdmi_mclk,     // on the FPGA, forward with a DDIO/altclkctrl
+    output logic        hdmi_mclk,
     output logic        hdmi_sclk,
     output logic        hdmi_lrclk,
     output logic        hdmi_i2s
@@ -34,7 +34,7 @@ module hdmi_audio_top #(
     logic              fifo_wr, fifo_rd, fifo_empty, fifo_full, enable;
     logic [63:0]       fifo_wdata, fifo_rdata;
     logic [FIFO_AW:0]  fifo_level;
-    logic              ur_toggle, ur_pulse;
+    logic              ur_toggle, ur_pulse, played_toggle;
     logic [2:0]        ur_sync;
 
     audio_ring_reader #(.MAX_BURST(MAX_BURST), .FIFO_AW(FIFO_AW)) u_reader (
@@ -54,15 +54,14 @@ module hdmi_audio_top #(
     i2s_tx u_i2s (
         .clk(clk_audio), .rst(rst_audio), .enable_async(enable),
         .fifo_empty, .fifo_rdata, .fifo_rd,
-        .underrun_toggle(ur_toggle),
+        .underrun_toggle(ur_toggle), .played_toggle(played_toggle),
         .sclk(hdmi_sclk), .lrclk(hdmi_lrclk), .sdata(hdmi_i2s));
 
-    // toggle -> pulse synchroniser (events are >= 20 us apart)
     always_ff @(posedge clk_bus) begin
         if (rst_bus) ur_sync <= '0;
         else         ur_sync <= {ur_sync[1:0], ur_toggle};
     end
     assign ur_pulse  = ur_sync[2] ^ ur_sync[1];
 
-    assign hdmi_mclk = clk_audio;   // 512 fs
+    assign hdmi_mclk = clk_audio;
 endmodule

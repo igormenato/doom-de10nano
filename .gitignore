@@ -4,7 +4,6 @@ artifacts/*
 *.ko
 *.mod
 *.mod.c
-*.cmd
 .*.cmd
 Module.symvers
 modules.order
@@ -27,3 +26,9 @@ fpga/quartus/*.rpt
 fpga/quartus/*.summary
 fpga/quartus/c5_pin_model_dump.txt
 fpga/quartus/*.log
+fpga/sim/audio/mut/
+fpga/sim/audio/out/
+linux/tools/fbtest
+linux/tools/fpgagrab
+linux/tools/audiotool
+linux/tools/drmgrab

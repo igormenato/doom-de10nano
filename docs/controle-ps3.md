@@ -33,4 +33,4 @@ Se o controle acender e não responder, `evtest` no "Sony PLAYSTATION(R)3 Contro
 
 ## notas
 
-O mapeamento está em `linux/ds3/joypad.cfg.sh` e nas configs de `doom/config/`. Rumble (`SONY_FF`) e `uinput` vêm dos módulos em `linux/ds3/kmod/`. `fake_ds3.py` emula um pad por uinput para teste sem o controle.
+O mapeamento está em `linux/ds3/joypad.cfg.sh` e nas configs de `doom/config/`; `install-doom-funk.sh` aplica. Rumble e uinput vêm do kernel (`CONFIG_SONY_FF`, `CONFIG_INPUT_UINPUT`). `fake_ds3.py` emula um pad por uinput para teste sem o controle.

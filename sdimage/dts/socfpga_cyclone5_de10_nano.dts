@@ -45,11 +45,11 @@
 	};
 
 	soc {
-		/* FPGA design ID/status registers on the lightweight bridge */
-		fpga_video_regs: fpga-video@ff200000 {
-			compatible = "generic-uio";
+		fpga_video: fpga-video@ff200000 {
+			compatible = "de10,fpga-video";
 			reg = <0xff200000 0x1000>;
-			status = "disabled";
+			memory-region = <&fpga_fb>;
+			status = "okay";
 		};
 	};
 };

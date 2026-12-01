@@ -26,9 +26,9 @@ O Linux escreve quadros e áudio na DDR. A FPGA lê pela f2sdram e envia ao ADV7
 xzcat artifacts/de10-nano-trixie.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
 ```
 
-Copie `soc_system.rbf` para `/boot`. O U-Boot carrega a FPGA. No serial, `setenv nofpga 1; boot` sobe só o Linux.
+O U-Boot carrega `soc_system.rbf` de `/boot`. No serial, `setenv nofpga 1; boot` sobe só o Linux.
 
-SSH pela USB: `root@10.42.0.77`, senha `doom`. Instale driver e ferramentas ([linux/README.md](linux/README.md)) e rode `doom/install-doom-funk.sh`.
+SSH pela USB: `root@10.42.0.77`, senha `doom`. Com a placa no ar: `./provision-board.sh` (RBF, driver, ferramentas e doom).
 
 ```
 doom-funk                  # opcional: -warp 1

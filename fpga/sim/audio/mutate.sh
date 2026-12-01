@@ -1,12 +1,15 @@
 #!/bin/bash
 # mutation tests: each mutant must make the testbench FAIL
+# copies production RTL from fpga/rtl/ plus the sim wrapper
 set -u
+PROD=../../rtl
 run_mut() { name=$1; file=$2; from=$3; to=$4
-  d=mut/$name; rm -rf $d; mkdir -p $d/rtl; cp rtl/*.sv $d/rtl/
+  d=mut/$name; rm -rf $d; mkdir -p $d/rtl
+  cp $PROD/async_fifo.sv $PROD/audio_ring_reader.sv $PROD/i2s_tx.sv hdmi_audio_top.sv $d/rtl/
   python3 -c "import sys;p='$d/rtl/$file';s=open(p).read();assert sys.argv[1] in s;open(p,'w').write(s.replace(sys.argv[1],sys.argv[2],1))" "$from" "$to" || { echo "$name: pattern not found"; return; }
   verilator -Wno-fatal -Wno-UNUSEDSIGNAL --cc --exe --build -O3 --trace --timescale 1ps/1ps --Mdir $d/obj --top-module hdmi_audio_top \
     $d/rtl/async_fifo.sv $d/rtl/audio_ring_reader.sv $d/rtl/i2s_tx.sv $d/rtl/hdmi_audio_top.sv tb/tb.cpp -CFLAGS -O2 -j 8 >/dev/null 2>&1
-  mkdir -p $d/out && cp out/input.raw $d/out/   # mutants write their own out/ files
+  mkdir -p $d/out && cp out/input.raw $d/out/
   (cd $d && ./obj/Vhdmi_audio_top > result.txt 2>/dev/null); rc=$?
   echo "== $name (exit $rc): $(grep -c FAIL $d/result.txt) failing check(s)"; grep FAIL $d/result.txt | grep -v RESULT | head -3
 }

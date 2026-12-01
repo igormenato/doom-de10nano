@@ -2,8 +2,28 @@
 # usage: sudo ./configure-rootfs.sh <rootfs-dir> <linux-src-dir>
 set -e
 R=$(realpath "$1"); K=$(realpath "$2")
+HERE=$(cd "$(dirname "$0")" && pwd)
+REPO=$(cd "$HERE/.." && pwd)
 KREL=$(cat "$K/include/config/kernel.release")
+CC=${CROSS_COMPILE:-arm-linux-gnueabihf-}gcc
 make -C "$K" ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- INSTALL_MOD_PATH="$R" INSTALL_MOD_STRIP=1 modules_install >/dev/null
+# board files (ALSA, USB gadget, tools, FPGA shutdown hook)
+install -m644 "$REPO/linux/conf/asound.conf" "$R/etc/asound.conf"
+install -D -m644 "$REPO/linux/conf/modules-load.d/de10-hdmi.conf" "$R/etc/modules-load.d/de10-hdmi.conf"
+install -D -m644 "$REPO/linux/conf/modules-load.d/g_ether.conf" "$R/etc/modules-load.d/g_ether.conf"
+install -D -m644 "$REPO/linux/conf/modprobe.d/g_ether.conf" "$R/etc/modprobe.d/g_ether.conf"
+install -D -m755 "$REPO/linux/scripts/fpga-quiesce" "$R/usr/lib/systemd/system-shutdown/fpga-quiesce"
+mkdir -p "$R/usr/local/bin"
+install -m755 "$REPO/linux/scripts/verify-board.sh" "$REPO/linux/scripts/de10-usb-mode" "$R/usr/local/bin/"
+ST=$HERE/work/board-build
+rm -rf "$ST"
+mkdir -p "$ST/snd-de10-hdmi" "$ST/tools"
+cp "$REPO/linux/snd-de10-hdmi/Makefile" "$REPO/linux/snd-de10-hdmi/"*.c "$ST/snd-de10-hdmi/"
+cp "$REPO/linux/de10.h" "$ST/"
+cp "$REPO/linux/tools/"*.c "$REPO/linux/tools/Makefile" "$REPO/linux/tools/vidregs" "$ST/tools/"
+make -C "$ST/snd-de10-hdmi" KDIR="$K" CROSS_COMPILE=arm-linux-gnueabihf-
+install -D -m644 "$ST/snd-de10-hdmi/snd-de10-hdmi.ko" "$R/lib/modules/$KREL/updates/snd-de10-hdmi.ko"
+make -C "$ST/tools" CC="$CC" CFLAGS="-O2 -Wall -I$K/include/uapi" DESTDIR="$R" PREFIX=/usr/local install
 rm -f "$R/etc/apt/sources.list"
 cat > "$R/etc/apt/sources.list.d/debian.sources" <<'EOF'
 Types: deb

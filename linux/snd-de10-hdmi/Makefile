@@ -1,6 +1,6 @@
 obj-m := snd-de10-hdmi.o
-KDIR ?= /workspace/doom-spike/sdimage/work/linux-6.12.120
+KDIR ?= /lib/modules/$(shell uname -r)/build
 all:
-	$(MAKE) -C $(KDIR) M=$(CURDIR) ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- modules
+	$(MAKE) -C $(KDIR) M=$(CURDIR) ARCH=arm CROSS_COMPILE=$(CROSS_COMPILE) modules
 clean:
-	$(MAKE) -C $(KDIR) M=$(CURDIR) ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- clean
+	$(MAKE) -C $(KDIR) M=$(CURDIR) ARCH=arm CROSS_COMPILE=$(CROSS_COMPILE) clean

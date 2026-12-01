@@ -83,6 +83,8 @@ Ring vazio ⇔ RPTR == WPTR. O escritor deixa pelo menos 8 bytes livres. BASE/SI
 
 `/dev/fb0` é o console. O quadro do HDMI está em `FB_BASE`: `fpgagrab out.ppm`.
 
+O dts expõe a ponte LW como `fpga-video@ff200000` (`compatible = "de10,fpga-video"`, `memory-region = <&fpga_fb>`). O driver ALSA e as ferramentas leem esses nós; sem dtb novo, caem nos endereços da tabela.
+
 ## boot
 
 `sdimage/boot/boot.cmd`: carrega `soc_system.rbf` em `0x03000000`, `fpga load 0`, `bridge enable`, `mw.l 0xffc25080 0x3fff` (libera as portas f2sdram). RBF compactado (`quartus_cpf -c -o bitstream_compression=on`); MSEL da placa é FPPx32.

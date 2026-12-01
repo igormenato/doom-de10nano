@@ -1,0 +1,10 @@
+This project is licensed under the GNU General Public License v3.0 or later.
+See https://www.gnu.org/licenses/gpl-3.0.html
+
+Exceptions (keep the SPDX header in each file):
+
+- Linux kernel modules (`linux/snd-de10-hdmi/`, and any in-tree kmod bits)
+  are GPL-2.0, as required by the kernel.
+- `doom/crispy/crispy-r_draw-opt.patch` is GPL-2.0, same as crispy-doom.
+- `fpga/rtl/hps_fpga_interfaces.sv` is adapted from MiSTer `sys/sysmem.sv`
+  (GPL-3.0, MiSTer-devel).

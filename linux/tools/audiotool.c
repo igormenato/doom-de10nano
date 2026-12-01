@@ -11,6 +11,7 @@
 #include <string.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#include "../de10.h"
 
 static void wav_header(FILE *f, uint32_t frames) {
   uint32_t data = frames * 4, riff = 36 + data, fmt = 16, rate = 48000, br = rate * 4;
@@ -43,9 +44,11 @@ int main(int argc, char **argv) {
     fclose(f); return 0;
   }
   if (argc >= 2 && !strcmp(argv[1], "check")) {
-    volatile uint32_t *regs = map(0xff200000, 4096);
+    volatile uint32_t *regs = map(de10_lw_base(), 4096);
     uint32_t phys = argc > 2 ? strtoul(argv[2], 0, 0) : regs[0x104 / 4];
     uint32_t bytes = argc > 3 ? strtoul(argv[3], 0, 0) : regs[0x108 / 4];
+    if (!phys)
+      phys = de10_fb_base() + DE10_RING_OFF;
     printf("A_CTRL=%u A_BASE=0x%08x A_SIZE=%u A_WPTR=%u A_RPTR=%u A_UNDERRUN=%u A_PLAYED=%u\n",
            regs[0x100 / 4], regs[0x104 / 4], regs[0x108 / 4], regs[0x10c / 4], regs[0x110 / 4], regs[0x114 / 4], regs[0x30 / 4]);
     if (bytes == 0 || bytes > (1 << 20)) { printf("bad size\n"); return 1; }

@@ -38,6 +38,7 @@
 #include <unistd.h>
 #include <drm/drm.h>
 #include <drm/drm_mode.h>
+#include "de10.h"
 
 /* minimal SDL2 ABI (stable since 2.0) */
 typedef struct { uint8_t r, g, b, a; } SDL_Color;
@@ -50,9 +51,13 @@ typedef struct { int x, y, w, h; } SDL_Rect;
 
 #define OUT_W 640
 #define OUT_H 480
-#define REGS_PHYS   0xFF200000u
-#define FB_CONSOLE  0x3F000000u
-static const uint32_t fb_phys[3] = { 0x3F400000u, 0x3F600000u, 0x3F800000u };
+static uint32_t regs_phys = DE10_LW_FALLBACK;
+static uint32_t fb_console = DE10_FB_FALLBACK;
+static uint32_t fb_phys[3] = {
+	DE10_FB_FALLBACK + DE10_DOOMFB0_OFF,
+	DE10_FB_FALLBACK + DE10_DOOMFB0_OFF + DE10_DOOMFB_STRIDE,
+	DE10_FB_FALLBACK + DE10_DOOMFB0_OFF + 2 * DE10_DOOMFB_STRIDE,
+};
 
 static int mode;                 /* 0 = not initialised, 1 = fpga, 2 = drm, -1 = failed */
 static int vsync = 1, stats, letterbox, threaded = 1;
@@ -78,7 +83,7 @@ static void *map_phys(int fd, uint32_t phys, size_t len)
 
 static void restore_console(void)
 {
-    if (regs) { regs[2] = FB_CONSOLE; }
+    if (regs) { regs[2] = fb_console; }
 }
 static void on_signal(int sig) { restore_console(); signal(sig, SIG_DFL); raise(sig); }
 
@@ -109,9 +114,14 @@ static int init_fpga(void)
     uint32_t stat = fpgamgr[0], brg = rstmgr[0x1c / 4];
     munmap((void *)fpgamgr, 4096); munmap((void *)rstmgr, 4096);
     if ((stat & 7) != 4 || (brg & 2)) { fprintf(stderr, "doomfb: FPGA not in user mode / lw bridge in reset (stat %x brg %x) -> drm mode\n", stat, brg); return 0; }
-    regs = map_phys(fd, REGS_PHYS, 4096);
+    regs_phys = de10_lw_base();
+    fb_console = de10_fb_base();
+    fb_phys[0] = fb_console + DE10_DOOMFB0_OFF;
+    fb_phys[1] = fb_phys[0] + DE10_DOOMFB_STRIDE;
+    fb_phys[2] = fb_phys[1] + DE10_DOOMFB_STRIDE;
+    regs = map_phys(fd, regs_phys, 4096);
     if (!regs) return 0;
-    if (regs[2] != FB_CONSOLE && (regs[2] < fb_phys[0] || regs[2] > fb_phys[2])) {
+    if (regs[2] != fb_console && (regs[2] < fb_phys[0] || regs[2] > fb_phys[2])) {
         fprintf(stderr, "doomfb: unexpected FB_BASE %08x -> drm mode\n", regs[2]); regs = NULL; return 0;
     }
     for (int i = 0; i < 3; i++) {

@@ -9,6 +9,5 @@ Binários, ignorados pelo git. `./fetch-artifacts.sh` copia da placa / de `~`, o
 | `u-boot-with-spl-autoboot.sfp` | `~/u-boot-with-spl-autoboot.sfp` | [sdimage/README.md](../sdimage/README.md) |
 | `crispy-doom-opt` | `/usr/local/games/crispy-doom-opt` | [doom/crispy/README.md](../doom/crispy/README.md) |
 | `doomfb-fpga.so`, `doomfb.so` | `/usr/local/lib` | `doom/shim/build.sh` |
-| `snd-de10-hdmi.ko` | `/lib/modules/6.12.120-de10/...` | `make -C linux/snd-de10-hdmi KDIR=...` |
-| `hid-sony.ko`, `uinput.ko` | `/lib/modules/6.12.120-de10/updates/` | `linux/ds3/kmod/` |
-| `drmgrab`, `fpgagrab`, `fbtest`, `audiotool` | `/usr/local/bin` | `linux/tools/` |
+| `snd-de10-hdmi.ko` | `/lib/modules/$(uname -r)/updates/` | `make -C linux/snd-de10-hdmi KDIR=...` |
+| `drmgrab`, `fpgagrab`, `fbtest`, `audiotool` | `/usr/local/bin` | `make -C linux/tools` |

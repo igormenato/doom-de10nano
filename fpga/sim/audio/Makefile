@@ -1,4 +1,5 @@
-RTL := rtl/async_fifo.sv rtl/audio_ring_reader.sv rtl/i2s_tx.sv rtl/hdmi_audio_top.sv
+PROD := ../../rtl
+RTL := $(PROD)/async_fifo.sv $(PROD)/audio_ring_reader.sv $(PROD)/i2s_tx.sv hdmi_audio_top.sv
 obj_dir/Vhdmi_audio_top: $(RTL) tb/tb.cpp
 	verilator -Wall -Wno-UNUSEDSIGNAL --cc --exe --build -O3 --trace --timescale 1ps/1ps \
 	  --top-module hdmi_audio_top $(RTL) tb/tb.cpp -CFLAGS -O2 -j 8

@@ -26,8 +26,8 @@ O env do U-Boot (`CONFIG_ENV_OFFSET=0x4400`, 8 KiB) fica no vão antes de 1 MiB.
   - O fragmento liga `CONFIG_WDT` (sem isso o SPL não compila) e o boot MMC raw pela partição 0xA2, setor 0x200 (o commit da Altera só aplicou isso no `socfpga_cyclone5_defconfig`).
   - O patch protege a chamada a `hw_watchdog_init()`, que o GCC 14 recusa como declaração implícita.
 - **Kernel:** mainline **6.12.120** LTS. Release `6.12.120-de10`. Config: `socfpga_defconfig` + `kernel/kernel-de10.fragment`. Completa em `kernel/kernel.config`.
-  - simpledrm com emulação fbdev (`/dev/fb0`), FPGA manager e bridges, dwc2 dual-role, USB HID, stmmac/dwmac-socfpga, i2c-dev, DEVMEM (`STRICT_DEVMEM` off).
-- **DTB:** `dts/socfpga_cyclone5_de10_nano.dts` inclui o dts mainline do DE0-Nano-SoC (HPS idêntico) e reserva 16 MiB em `0x3F000000` para o framebuffer da FPGA. Mainline não tem dts do DE10.
+  - simpledrm com emulação fbdev (`/dev/fb0`), FPGA manager e bridges, dwc2 dual-role, USB HID (`HID_SONY` + `SONY_FF`, `INPUT_UINPUT`), stmmac/dwmac-socfpga, i2c-dev, DEVMEM (`STRICT_DEVMEM` off).
+- **DTB:** `dts/socfpga_cyclone5_de10_nano.dts` inclui o dts mainline do DE0-Nano-SoC (HPS idêntico), reserva 16 MiB em `0x3F000000` e declara `fpga-video@ff200000` (`compatible = "de10,fpga-video"`). Mainline não tem dts do DE10.
 - **Rootfs:** Debian 13 armhf via debootstrap (`--foreign --variant=minbase`) + segundo estágio no chroot com qemu-arm. `devmem2` não existe no trixie: `/usr/local/bin/devmem2` é um shim para `busybox devmem`.
 - **Toolchain:** gcc-arm-linux-gnueabihf 14 (Debian 13).
 
@@ -43,6 +43,8 @@ SSH com senha e root login em `/etc/ssh/sshd_config.d/10-de10.conf`. Host keys g
 BootROM → SPL na partição A2 → `u-boot.img` (A2 + 0x200 setores) → `boot.scr` em p1 → zImage + dtb do DE10 → `bootz` com `root=/dev/mmcblk0p2`.
 
 `boot/boot.cmd` carrega `soc_system.rbf`, habilita as pontes e libera f2sdram (`fpgaportrst=0x3fff`). `setenv nofpga 1; boot` pula a FPGA. Consoles: tty1 (HDMI) e ttyS0.
+
+`assemble-image.sh` gera `boot.scr` a partir de `boot/boot.cmd` e copia `artifacts/soc_system.rbf` para o FAT se o arquivo existir. `configure-rootfs.sh` instala `asound.conf`, o driver ALSA, ferramentas e o `fpga-quiesce`.
 
 ## reconstruir
 
@@ -66,7 +68,6 @@ curl -LO https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.120.tar.xz && t
 
 sudo debootstrap --arch=armhf --foreign --variant=minbase --include=systemd,systemd-sysv,udev,dbus,openssh-server,sudo,ifupdown,isc-dhcp-client,nano,i2c-tools,alsa-utils,usbutils,ca-certificates,wget,kmod,iproute2,iputils-ping,netbase,locales,less,procps,systemd-timesyncd,busybox trixie rootfs http://deb.debian.org/debian
 sudo chroot rootfs /debootstrap/debootstrap --second-stage
-mkimage -A arm -O linux -T script -C none -n "de10-nano boot" -d ../boot/boot.cmd boot.scr
 cd .. && sudo ./configure-rootfs.sh work/rootfs work/linux-6.12.120 && sudo ./assemble-image.sh
 ```
 

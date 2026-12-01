@@ -19,6 +19,9 @@
 #include <linux/hrtimer.h>
 #include <linux/io.h>
 #include <linux/delay.h>
+#include <linux/of.h>
+#include <linux/of_address.h>
+#include <linux/of_platform.h>
 #include <sound/core.h>
 #include <sound/pcm.h>
 #include <sound/initval.h>
@@ -275,6 +278,9 @@ static int de10_probe(struct platform_device *pdev)
 {
 	struct snd_card *card;
 	struct de10 *d;
+	struct resource *res, rmem;
+	struct device_node *mr;
+	unsigned long lw_base;
 	u32 id;
 	int err;
 
@@ -282,13 +288,27 @@ static int de10_probe(struct platform_device *pdev)
 		dev_err(&pdev->dev, "FPGA not configured / lw bridge in reset\n");
 		return -ENODEV;
 	}
+
+	lw_base = LW_BASE;
+	res = platform_get_resource(pdev, IORESOURCE_MEM, 0);
+	if (res)
+		lw_base = (unsigned long)res->start;
+	if (pdev->dev.of_node) {
+		mr = of_parse_phandle(pdev->dev.of_node, "memory-region", 0);
+		if (mr) {
+			if (!of_address_to_resource(mr, 0, &rmem) && ring_phys == 0x3f200000)
+				ring_phys = (unsigned long)rmem.start + 0x200000;
+			of_node_put(mr);
+		}
+	}
+
 	err = snd_devm_card_new(&pdev->dev, SNDRV_DEFAULT_IDX1, "DE10HDMI", THIS_MODULE,
 				sizeof(*d), &card);
 	if (err < 0)
 		return err;
 	d = card->private_data;
 	d->card = card;
-	d->regs = devm_ioremap(&pdev->dev, LW_BASE, 0x1000);
+	d->regs = devm_ioremap(&pdev->dev, lw_base, 0x1000);
 	d->ring = devm_ioremap_wc(&pdev->dev, ring_phys, ring_max);
 	if (!d->regs || !d->ring)
 		return -ENOMEM;
@@ -331,20 +351,51 @@ static void de10_remove(struct platform_device *pdev)
 	}
 }
 
+static const struct of_device_id de10_of_match[] = {
+	{ .compatible = "de10,fpga-video" },
+	{ }
+};
+MODULE_DEVICE_TABLE(of, de10_of_match);
+
 static struct platform_driver de10_driver = {
 	.probe = de10_probe,
 	.remove_new = de10_remove,
-	.driver = { .name = "snd-de10-hdmi" },
+	.driver = {
+		.name = "snd-de10-hdmi",
+		.of_match_table = de10_of_match,
+	},
 };
 
 static struct platform_device *de10_pdev;
 
 static int __init de10_init(void)
 {
+	struct device_node *np;
+	struct platform_device *pdev;
 	int err = platform_driver_register(&de10_driver);
 
 	if (err)
 		return err;
+	np = of_find_compatible_node(NULL, NULL, "de10,fpga-video");
+	if (np) {
+		int avail = of_device_is_available(np);
+
+		pdev = of_find_device_by_node(np);
+		of_node_put(np);
+		if (avail) {
+			int ok = pdev && platform_get_drvdata(pdev);
+
+			if (pdev)
+				put_device(&pdev->dev);
+			if (!ok) {
+				platform_driver_unregister(&de10_driver);
+				return -ENODEV;
+			}
+			return 0;
+		}
+		if (pdev)
+			put_device(&pdev->dev);
+	}
 	de10_pdev = platform_device_register_simple("snd-de10-hdmi", -1, NULL, 0);
 	if (IS_ERR(de10_pdev)) {
 		platform_driver_unregister(&de10_driver);
@@ -360,7 +411,8 @@ static int __init de10_init(void)
 
 static void __exit de10_exit(void)
 {
-	platform_device_unregister(de10_pdev);
+	if (de10_pdev)
+		platform_device_unregister(de10_pdev);
 	platform_driver_unregister(&de10_driver);
 }
 

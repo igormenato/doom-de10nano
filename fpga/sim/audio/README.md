@@ -1,13 +1,13 @@
 # simulação do áudio HDMI (Verilator)
 
-Ring na DDR → ADV7513 I2S. `make run` e, para os mutantes, `./mutate.sh`.
+Ring na DDR → ADV7513 I2S. Usa o RTL de produção em `fpga/rtl/` mais o wrapper `hdmi_audio_top.sv`. `make run` e, para os mutantes, `./mutate.sh`.
 
 | arquivo | função |
 |---|---|
-| `rtl/hdmi_audio_top.sv` | top: `clk_bus` 100 MHz + `clk_audio` 24.576 MHz (MCLK = 512 fs) |
-| `rtl/audio_ring_reader.sv` | CSR (LW) + master Avalon-MM 64-bit (f2sdram) |
-| `rtl/async_fifo.sv` | FIFO dual-clock, ponteiros Gray, 32 × 64 bit |
-| `rtl/i2s_tx.sv` | 48 kHz, Philips I2S, SCLK 64 fs, 16 bit; underrun → silêncio |
+| `hdmi_audio_top.sv` | wrapper de sim: `clk_bus` 100 MHz + `clk_audio` 24.576 MHz |
+| `fpga/rtl/audio_ring_reader.sv` | CSR (LW) + master Avalon-MM 64-bit |
+| `fpga/rtl/async_fifo.sv` | FIFO dual-clock, ponteiros Gray, 32 × 64 bit |
+| `fpga/rtl/i2s_tx.sv` | 48 kHz, Philips I2S, SCLK 64 fs, 16 bit; underrun → silêncio |
 | `tb/tb.cpp` | modelo de DDR, escritor estilo ALSA, receptor I2S |
 | `tb/make_input.py` | L = seno 1 kHz, R = trilha em 48 kHz |
 | `tb/plots.py` | PNGs do VCD, recovered vs input, `recovered.wav` |

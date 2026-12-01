@@ -17,10 +17,14 @@ start=$((EXT_START*2048)), size=$((EXT_MIB*2048)), type=83
 start=$((A2_START*2048)),  size=$((A2_MIB*2048)),  type=a2
 SF
 # p1 FAT32
+mkimage -A arm -O linux -T script -C none -n "de10-nano boot" -d boot/boot.cmd $W/boot.scr >/dev/null
 truncate -s ${FAT_MIB}M $W/p1.vfat
 mkfs.vfat -F 32 -n BOOT $W/p1.vfat >/dev/null
 mcopy -i $W/p1.vfat $K/arch/arm/boot/zImage $K/arch/arm/boot/dts/intel/socfpga/socfpga_cyclone5_de10_nano.dtb \
-      $K/arch/arm/boot/dts/intel/socfpga/socfpga_cyclone5_de0_nano_soc.dtb $W/boot.scr boot.cmd ::/
+      $K/arch/arm/boot/dts/intel/socfpga/socfpga_cyclone5_de0_nano_soc.dtb $W/boot.scr boot/boot.cmd ::/
+if [ -f ../artifacts/soc_system.rbf ]; then
+  mcopy -i $W/p1.vfat ../artifacts/soc_system.rbf ::/
+fi
 # p2 ext4 from rootfs dir (as root, keeps ownership/perms)
 mkfs.ext4 -q -L rootfs -O ^metadata_csum_seed -d $R $W/p2.ext4 ${EXT_MIB}M
 dd if=$W/p1.vfat of=$IMG bs=1M seek=$FAT_START conv=notrunc status=none

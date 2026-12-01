@@ -4,6 +4,11 @@
 #        vidregs i2c REG    read ADV7513 register REG (hex, e.g. 42)
 #        vidregs i2cw REG V write ADV7513 register
 B=0xff200000
+for f in /proc/device-tree/soc/fpga-video@*/reg; do
+  [ -r "$f" ] || continue
+  B=$(od -An -tx1 -N4 "$f" | awk '{printf "0x%s%s%s%s", $1,$2,$3,$4}')
+  break
+done
 r() { busybox devmem $(printf 0x%x $((B + $1))) 32; }
 w() { busybox devmem $(printf 0x%x $((B + $1))) 32 $2; }
 i2c_wait() { while [ $(( $(r 0x18) & 0x100 )) -ne 0 ]; do :; done; }
