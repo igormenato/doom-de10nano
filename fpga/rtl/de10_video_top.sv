@@ -19,6 +19,12 @@ module de10_video_top (
   output wire [7:0]  LED
 );
   // ---------------- clocks / reset ----------------
+  // Hold both PLLs in reset for 64 cycles of the 50 MHz osc after config.
+  reg [5:0] por_cnt = 6'h3f;
+  always @(posedge FPGA_CLK1_50)
+    if (por_cnt != 6'h00) por_cnt <= por_cnt - 1'b1;
+  wire pll_por = (por_cnt != 6'h00);
+
   wire clk_pix, pll_locked;
   altera_pll #(
     .fractional_vco_multiplier("true"),
@@ -31,8 +37,13 @@ module de10_video_top (
     .pll_type("General"),
     .pll_subtype("General")
   ) pll (
-    .refclk(FPGA_CLK1_50), .rst(1'b0), .outclk(clk_pix), .locked(pll_locked),
-    .fboutclk(), .fbclk(1'b0)
+    .refclk(FPGA_CLK1_50), .refclk1(1'b0), .fbclk(1'b0), .rst(pll_por),
+    .phase_en(1'b0), .updn(1'b0), .num_phase_shifts(3'b0), .scanclk(1'b0),
+    .cntsel(5'b0), .reconfig_to_pll(64'b0), .extswitch(1'b0),
+    .adjpllin(1'b0), .cclk(1'b0),
+    .outclk(clk_pix), .fboutclk(), .locked(pll_locked),
+    .phase_done(), .reconfig_from_pll(), .activeclk(), .clkbad(),
+    .phout(), .lvds_clk(), .loaden(), .extclk_out(), .cascade_out(), .zdbfbclk()
   );
 
   wire h2f_rst_n;
@@ -50,8 +61,13 @@ module de10_video_top (
     .pll_type("General"),
     .pll_subtype("General")
   ) apll (
-    .refclk(FPGA_CLK1_50), .rst(1'b0), .outclk(clk_audio), .locked(apll_locked),
-    .fboutclk(), .fbclk(1'b0)
+    .refclk(FPGA_CLK1_50), .refclk1(1'b0), .fbclk(1'b0), .rst(pll_por),
+    .phase_en(1'b0), .updn(1'b0), .num_phase_shifts(3'b0), .scanclk(1'b0),
+    .cntsel(5'b0), .reconfig_to_pll(64'b0), .extswitch(1'b0),
+    .adjpllin(1'b0), .cclk(1'b0),
+    .outclk(clk_audio), .fboutclk(), .locked(apll_locked),
+    .phase_done(), .reconfig_from_pll(), .activeclk(), .clkbad(),
+    .phout(), .lvds_clk(), .loaden(), .extclk_out(), .cascade_out(), .zdbfbclk()
   );
   reg [2:0] arst_sync = 3'b111;
   always @(posedge clk_audio or negedge apll_locked)

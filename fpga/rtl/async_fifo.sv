@@ -2,8 +2,8 @@
 //
 // * Depth = 2**AW entries, DW bits each.
 // * Read side is first-word-fall-through: rdata is valid whenever !rempty,
-//   rd_en pops it. (The memory is read asynchronously, so on Cyclone V
-//   Quartus maps it to MLAB/LUT-RAM; for big depths register the read.)
+//   rd_en pops it. no_rw_check: Gray pointers never collide on the same
+//   address (Quartus dual-clock RAM RdW is otherwise undefined).
 // * wlevel is the occupancy as seen from the write clock domain. It is
 //   pessimistic (the read pointer arrives 2 wclk late), so it is safe to use
 //   for "is there room for a burst" decisions.
@@ -26,7 +26,7 @@ module async_fifo #(
     output logic [DW-1:0] rdata,
     output logic          rempty
 );
-    logic [DW-1:0] mem [0:(1<<AW)-1];
+    (* ramstyle = "no_rw_check" *) logic [DW-1:0] mem [0:(1<<AW)-1];
 
     // ---------------- write domain ----------------
     logic [AW:0] wbin, wgray, rq1_gray, rq2_gray;

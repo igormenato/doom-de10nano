@@ -15,7 +15,20 @@ HPS AXI3 ────────lw bridge────────────�
 
 Clocks: PLL fracionário 50 → 25.175 MHz (pixel); segundo PLL 50 → 24.576 MHz (MCLK = 512 fs). Os dois grupos são assíncronos no SDC.
 
-`HDMI_TX_CLK` sai invertido por `altddio_out`. Dados/DE/HS/VS passam por registradores de saída rápidos. I2S: `HDMI_I2S` T13, `HDMI_LRCLK` T11, `HDMI_MCLK` U11 (DDIO), `HDMI_SCLK` T12.
+`HDMI_TX_CLK` sai invertido por `altddio_out`. Dados/DE/HS/VS passam por registradores de saída rápidos. I2S: `HDMI_I2S` T13, `HDMI_LRCLK` T11, `HDMI_MCLK` U11 (DDIO), `HDMI_SCLK` T12. Saídas HDMI/LED/I2C: 8 mA, slew 1.
+
+PLLs: reset de power-on (~64 ciclos do oscilador de 50 MHz). `LED[7]` acende se pixel ou áudio perder lock.
+
+| LED | |
+|---|---|
+| 0 | heartbeat de vblank |
+| 1 | init HDMI |
+| 2 | dma |
+| 3 | reader ocupado |
+| 4 | underflow de vídeo |
+| 5 | pal8 |
+| 6 | underrun de áudio (gruda) |
+| 7 | PLL unlock |
 
 ## RTL (`fpga/rtl/`)
 
@@ -116,4 +129,4 @@ Vídeo (modelo Avalon com waitrequest aleatório): 307200/307200 pixels XRGB e 3
 
 Quartus Prime Lite 25.1std, `fpga/build.sh` (~4 min). Recusa slack negativo e copia os summaries para `fpga/reports/`.
 
-Fit atual: 856 ALMs (2%), 1148 registradores, 7 M10K, 2 PLLs. Fmax: clk_pix 57.7 MHz (precisa 25.175), clk_audio 141 MHz (precisa 24.576). Pior slack: setup 22.4 ns, hold 0.114 ns.
+Fit atual: 902 ALMs (2%), 1261 registradores, 10 M10K (paleta 256×24), 2 PLLs. Pior slack: setup 18.2 ns (clk50), hold 0.105 ns.

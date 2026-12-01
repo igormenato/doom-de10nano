@@ -2,20 +2,28 @@
 Timing Analyzer Summary
 ------------------------------------------------------------
 
+Type  : Slow 1100mV 100C Model Setup 'clk50'
+Slack : 18.276
+TNS   : 0.000
+
 Type  : Slow 1100mV 100C Model Setup 'pll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 22.395
+Slack : 24.083
 TNS   : 0.000
 
 Type  : Slow 1100mV 100C Model Setup 'apll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 33.608
+Slack : 33.270
 TNS   : 0.000
 
 Type  : Slow 1100mV 100C Model Hold 'pll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 0.254
+Slack : 0.307
+TNS   : 0.000
+
+Type  : Slow 1100mV 100C Model Hold 'clk50'
+Slack : 0.394
 TNS   : 0.000
 
 Type  : Slow 1100mV 100C Model Hold 'apll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 0.442
+Slack : 0.450
 TNS   : 0.000
 
 Type  : Slow 1100mV 100C Model Minimum Pulse Width 'apll|general[0].gpll~FRACTIONAL_PLL|vcoph[0]'
@@ -27,31 +35,39 @@ Slack : 1.241
 TNS   : 0.000
 
 Type  : Slow 1100mV 100C Model Minimum Pulse Width 'clk50'
-Slack : 9.730
+Slack : 9.211
 TNS   : 0.000
 
 Type  : Slow 1100mV 100C Model Minimum Pulse Width 'pll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 18.433
+Slack : 18.431
 TNS   : 0.000
 
 Type  : Slow 1100mV 100C Model Minimum Pulse Width 'apll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
 Slack : 18.931
 TNS   : 0.000
 
+Type  : Slow 1100mV -40C Model Setup 'clk50'
+Slack : 18.209
+TNS   : 0.000
+
 Type  : Slow 1100mV -40C Model Setup 'pll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 22.533
+Slack : 23.837
 TNS   : 0.000
 
 Type  : Slow 1100mV -40C Model Setup 'apll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 33.502
+Slack : 32.972
 TNS   : 0.000
 
 Type  : Slow 1100mV -40C Model Hold 'pll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 0.244
+Slack : 0.216
+TNS   : 0.000
+
+Type  : Slow 1100mV -40C Model Hold 'clk50'
+Slack : 0.372
 TNS   : 0.000
 
 Type  : Slow 1100mV -40C Model Hold 'apll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 0.454
+Slack : 0.424
 TNS   : 0.000
 
 Type  : Slow 1100mV -40C Model Minimum Pulse Width 'apll|general[0].gpll~FRACTIONAL_PLL|vcoph[0]'
@@ -63,7 +79,7 @@ Slack : 1.241
 TNS   : 0.000
 
 Type  : Slow 1100mV -40C Model Minimum Pulse Width 'clk50'
-Slack : 9.754
+Slack : 9.321
 TNS   : 0.000
 
 Type  : Slow 1100mV -40C Model Minimum Pulse Width 'pll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
@@ -74,20 +90,28 @@ Type  : Slow 1100mV -40C Model Minimum Pulse Width 'apll|general[0].gpll~PLL_OUT
 Slack : 18.897
 TNS   : 0.000
 
+Type  : Fast 1100mV 100C Model Setup 'clk50'
+Slack : 19.113
+TNS   : 0.000
+
 Type  : Fast 1100mV 100C Model Setup 'pll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 30.290
+Slack : 31.385
 TNS   : 0.000
 
 Type  : Fast 1100mV 100C Model Setup 'apll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 37.024
+Slack : 36.965
 TNS   : 0.000
 
 Type  : Fast 1100mV 100C Model Hold 'pll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 0.131
+Slack : 0.157
 TNS   : 0.000
 
 Type  : Fast 1100mV 100C Model Hold 'apll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
 Slack : 0.181
+TNS   : 0.000
+
+Type  : Fast 1100mV 100C Model Hold 'clk50'
+Slack : 0.182
 TNS   : 0.000
 
 Type  : Fast 1100mV 100C Model Minimum Pulse Width 'apll|general[0].gpll~FRACTIONAL_PLL|vcoph[0]'
@@ -99,31 +123,39 @@ Slack : 1.241
 TNS   : 0.000
 
 Type  : Fast 1100mV 100C Model Minimum Pulse Width 'clk50'
-Slack : 9.347
+Slack : 9.113
 TNS   : 0.000
 
 Type  : Fast 1100mV 100C Model Minimum Pulse Width 'pll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 18.747
+Slack : 18.746
 TNS   : 0.000
 
 Type  : Fast 1100mV 100C Model Minimum Pulse Width 'apll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
 Slack : 19.232
 TNS   : 0.000
 
+Type  : Fast 1100mV -40C Model Setup 'clk50'
+Slack : 19.191
+TNS   : 0.000
+
 Type  : Fast 1100mV -40C Model Setup 'pll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 31.742
+Slack : 32.638
 TNS   : 0.000
 
 Type  : Fast 1100mV -40C Model Setup 'apll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 37.543
+Slack : 37.456
 TNS   : 0.000
 
 Type  : Fast 1100mV -40C Model Hold 'pll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 0.114
+Slack : 0.105
 TNS   : 0.000
 
 Type  : Fast 1100mV -40C Model Hold 'apll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'
-Slack : 0.167
+Slack : 0.168
+TNS   : 0.000
+
+Type  : Fast 1100mV -40C Model Hold 'clk50'
+Slack : 0.169
 TNS   : 0.000
 
 Type  : Fast 1100mV -40C Model Minimum Pulse Width 'apll|general[0].gpll~FRACTIONAL_PLL|vcoph[0]'
@@ -135,7 +167,7 @@ Slack : 1.241
 TNS   : 0.000
 
 Type  : Fast 1100mV -40C Model Minimum Pulse Width 'clk50'
-Slack : 9.274
+Slack : 9.054
 TNS   : 0.000
 
 Type  : Fast 1100mV -40C Model Minimum Pulse Width 'pll|general[0].gpll~PLL_OUTPUT_COUNTER|divclk'

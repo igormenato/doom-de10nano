@@ -19,6 +19,13 @@ set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/video_core.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/hps_fpga_interfaces.sv
 set_global_assignment -name SYSTEMVERILOG_FILE ../rtl/de10_video_top.sv
 set_global_assignment -name SDC_FILE de10_video.sdc
+# Lite has no LogicLock (292013). Cyclone V fPLL in direct mode has no
+# MATCH_PLL_COMPENSATION_CLOCK (Stratix V only), so 177007 is the fitter
+# compensating the single outclk of each PLL. 276027: async_fifo Gray
+# pointers never collide; ramstyle no_rw_check is already on the RAM.
+set_global_assignment -name MESSAGE_DISABLE 292013
+set_global_assignment -name MESSAGE_DISABLE 177007
+set_global_assignment -name MESSAGE_DISABLE 276027
 
 # ---- clock
 set_location_assignment PIN_V11 -to FPGA_CLK1_50
@@ -31,6 +38,20 @@ set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_D[*]
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_DE
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_HS
 set_instance_assignment -name FAST_OUTPUT_REGISTER ON -to HDMI_TX_VS
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to HDMI_TX_CLK
+set_instance_assignment -name SLEW_RATE 1 -to HDMI_TX_CLK
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to HDMI_TX_D[*]
+set_instance_assignment -name SLEW_RATE 1 -to HDMI_TX_D[*]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to HDMI_TX_DE
+set_instance_assignment -name SLEW_RATE 1 -to HDMI_TX_DE
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to HDMI_TX_HS
+set_instance_assignment -name SLEW_RATE 1 -to HDMI_TX_HS
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to HDMI_TX_VS
+set_instance_assignment -name SLEW_RATE 1 -to HDMI_TX_VS
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to HDMI_I2C_SCL
+set_instance_assignment -name SLEW_RATE 1 -to HDMI_I2C_SCL
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to HDMI_I2C_SDA
+set_instance_assignment -name SLEW_RATE 1 -to HDMI_I2C_SDA
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to HDMI_I2C_SCL
 set_instance_assignment -name WEAK_PULL_UP_RESISTOR ON -to HDMI_I2C_SDA
 set_location_assignment PIN_U10 -to HDMI_I2C_SCL
@@ -82,6 +103,8 @@ set_location_assignment PIN_Y16 -to LED[6]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[6]
 set_location_assignment PIN_AA23 -to LED[7]
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to LED[7]
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to LED[*]
+set_instance_assignment -name SLEW_RATE 1 -to LED[*]
 
 
 # ---- HDMI audio (I2S)
@@ -93,3 +116,11 @@ set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_I2S
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_LRCLK
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_MCLK
 set_instance_assignment -name IO_STANDARD "3.3-V LVTTL" -to HDMI_SCLK
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to HDMI_I2S
+set_instance_assignment -name SLEW_RATE 1 -to HDMI_I2S
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to HDMI_LRCLK
+set_instance_assignment -name SLEW_RATE 1 -to HDMI_LRCLK
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to HDMI_MCLK
+set_instance_assignment -name SLEW_RATE 1 -to HDMI_MCLK
+set_instance_assignment -name CURRENT_STRENGTH_NEW 8MA -to HDMI_SCLK
+set_instance_assignment -name SLEW_RATE 1 -to HDMI_SCLK

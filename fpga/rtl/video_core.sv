@@ -195,10 +195,13 @@ module video_core #(parameter int I2C_QDIV = 64, parameter int REINIT_CYCLES = 5
     else if (vblank_start) frames <= frames + 1'b1;
   end
 
-  // two-stage delay to line up with fb_reader's 1-cycle pixel latency + output reg
-  logic de1, hs1, vs1; logic [10:0] x1, y1;
+  // three-stage delay: fb_reader latches the word, then the M10K/XRGB pixel
+  // register, then this output register.
+  logic de1, hs1, vs1, de2, hs2, vs2;
+  logic [10:0] x1, y1, x2, y2;
   always_ff @(posedge clk) begin
     de1 <= de; hs1 <= hs_n; vs1 <= vs_n; x1 <= x; y1 <= y;
+    de2 <= de1; hs2 <= hs1; vs2 <= vs1; x2 <= x1; y2 <= y1;
   end
 
   // test pattern: 8 vertical colour bars, white 1-pixel border, gradient bottom quarter
@@ -206,19 +209,19 @@ module video_core #(parameter int I2C_QDIV = 64, parameter int REINIT_CYCLES = 5
   always_comb begin
     bars = 24'h000000;
     // 640/8 = 80 px bars
-    case (x1 / 11'd80)
+    case (x2 / 11'd80)
       11'd0: bars = 24'hFFFFFF;  11'd1: bars = 24'hFFFF00;
       11'd2: bars = 24'h00FFFF;  11'd3: bars = 24'h00FF00;
       11'd4: bars = 24'hFF00FF;  11'd5: bars = 24'hFF0000;
       11'd6: bars = 24'h0000FF;  default: bars = 24'h000000;
     endcase
-    if (y1 >= 11'd360) bars = {x1[9:2], x1[9:2], x1[9:2]};
-    if (x1 == 0 || x1 == 639 || y1 == 0 || y1 == 479) bars = 24'hFFFFFF;
+    if (y2 >= 11'd360) bars = {x2[9:2], x2[9:2], x2[9:2]};
+    if (x2 == 0 || x2 == 639 || y2 == 0 || y2 == 479) bars = 24'hFFFFFF;
   end
 
   always_ff @(posedge clk) begin
-    vid_de <= de1; vid_hs <= hs1; vid_vs <= vs1;
-    if (!de1)                     vid_rgb <= 24'h000000;
+    vid_de <= de2; vid_hs <= hs2; vid_vs <= vs2;
+    if (!de2)                     vid_rgb <= 24'h000000;
     else if (test_pat || !dma_en) vid_rgb <= bars;
     else if (!pix_ok)             vid_rgb <= 24'h400000;   // dark red = underflow
     else                          vid_rgb <= pix_rgb;
@@ -231,5 +234,13 @@ module video_core #(parameter int I2C_QDIV = 64, parameter int REINIT_CYCLES = 5
     .host_rdata(i2c_rdata), .host_busy(i2c_busy), .host_nack(i2c_nack),
     .init_done, .init_nack, .init_passes, .scl_oe, .sda_oe, .sda_in);
 
-  assign leds = {init_nack, 2'b0, (underflow != 0), rd_busy, dma_en, init_done, frames[5]};
+  logic a_ur_led;
+  always_ff @(posedge clk) begin
+    if (rst) a_ur_led <= 1'b0;
+    else if (a_ur_sync[2] ^ a_ur_sync[1]) a_ur_led <= 1'b1;
+  end
+  // [0] vblank heartbeat  [1] HDMI init  [2] dma  [3] reader busy
+  // [4] video underflow   [5] pal8       [6] audio underrun (sticky)
+  // [7] unused here; de10_video_top overlays PLL unlock
+  assign leds = {1'b0, a_ur_led, pal8, (underflow != 0), rd_busy, dma_en, init_done, frames[5]};
 endmodule

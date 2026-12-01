@@ -65,7 +65,7 @@ module fb_reader #(
       if (!enable) armed <= 1'b0;
       if (issue) begin
         avm_read  <= 1'b0;
-        req_words <= req_words + BURST;
+        req_words <= req_words + 17'(BURST);
       end
       if (vblank_start && enable) begin
         st <= DRAIN;                         // (re)start every frame, even if late
@@ -102,33 +102,37 @@ module fb_reader #(
     .wr(avm_readdatavalid), .wdata(avm_readdata),
     .rd(pop), .dout(fifo_dout), .valid(fifo_valid), .level(fifo_level));
 
-  logic [23:0] pal [0:255];
-  always_ff @(posedge clk) if (pal_wr) pal[pal_idx] <= pal_rgb;
-
   // Pixel side: one word every 4 px (XRGB) or 16 px (pal8).
+  // Palette is a registered-read M10K (async read infers LEs). XRGB goes
+  // through the same extra register so both modes keep identical latency.
+  (* ramstyle = "no_rw_check, M10K" *) logic [23:0] pal [0:255];
   logic [127:0] cur;
-  logic         cur_ok;
+  logic         cur_ok, pal8_d, ok_d;
   logic [3:0]   x1;
+  logic [23:0]  pal_q, xrgb_q;
   wire          word_start = pal8 ? (x_nibble == 4'd0) : (x_nibble[1:0] == 2'd0);
+  wire [7:0]    idx8 = cur[8*x1 +: 8];
   assign pop = de && word_start && fifo_valid;
 
   always_ff @(posedge clk) begin
     if (rst) begin
-      cur_ok <= 1'b0; underflow_cnt <= '0;
-    end else if (de && word_start) begin
-      cur    <= fifo_dout;
-      cur_ok <= fifo_valid;
-      if (!fifo_valid && enable && armed) underflow_cnt <= underflow_cnt + 1'b1;
+      cur_ok <= 1'b0; underflow_cnt <= '0; ok_d <= 1'b0; pal8_d <= 1'b0;
+    end else begin
+      if (de && word_start) begin
+        cur    <= fifo_dout;
+        cur_ok <= fifo_valid;
+        if (!fifo_valid && enable && armed) underflow_cnt <= underflow_cnt + 1'b1;
+      end
+      x1 <= x_nibble;
+      if (pal_wr) pal[pal_idx] <= pal_rgb;
+      pal_q  <= pal[idx8];
+      xrgb_q <= cur[32*x1[1:0] +: 24];
+      pal8_d <= pal8;
+      ok_d   <= cur_ok;
     end
-    x1 <= x_nibble;
   end
-
-  wire [7:0] idx8 = cur[8*x1 +: 8];
-  always_comb begin
-    if (pal8) pix_rgb = pal[idx8];
-    else      pix_rgb = cur[32*x1[1:0] +: 24];
-  end
-  assign pix_ok = cur_ok;
+  assign pix_rgb = pal8_d ? pal_q : xrgb_q;
+  assign pix_ok  = ok_d;
 
   always_ff @(posedge clk) begin
     if (rst) begin words_cnt <= '0; stall_cnt <= '0; end
