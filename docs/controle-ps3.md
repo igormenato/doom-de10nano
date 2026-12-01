@@ -1,29 +1,36 @@
-# controle de ps3 (com fio) no doom do de10-nano
+# Controle de PS3 (com fio)
 
-o que precisa:
-- um **adaptador otg micro-usb macho → usb-a fêmea** (o de celular antigo serve). tem que ser otg de verdade (com o pino id ligado no terra); cabo comum micro→micro não serve.
-- o cabo usb do controle (mini-usb → usb-a, o mesmo de carregar o controle).
-- o monitor hdmi ligado na placa.
+Precisa de:
 
-atenção: a porta otg é a mesma que hoje dá a rede (ssh 10.42.0.77). quando o controle entra, a rede usb cai. então antes de começar, deixa o mini-usb da **uart** no notebook (o console serial é o plano b), ou só usa o monitor.
+- um **adaptador OTG micro-USB macho → USB-A fêmea** de verdade (pino ID no terra). Cabo comum micro→micro não serve.
+- o cabo USB do controle (mini-USB → USB-A).
+- o monitor HDMI ligado na placa.
 
-passo a passo:
-1. com a placa ligada, tira o cabo micro-usb do notebook (a rede usb cai, é normal).
-2. pluga placa → adaptador otg → cabo → controle. o controle tem que ser plugado **antes** de abrir o jogo (o crispy só procura controle quando inicia).
-3. aperta o botão **ps** do controle (o do meio). os leds piscam e um deles deve ficar aceso.
-4. abre o jogo pelo console serial (ou deixa o autostart ligado): `doom-funk`
-   - se quiser conferir antes: `de10-usb-mode status` mostra se o controle apareceu (linha "controles:").
-5. botões:
-   - analógico esquerdo: anda (frente/trás) e passo lateral
+A porta OTG é a mesma da rede USB (`ssh` em `10.42.0.77`). Com o controle, a rede cai. Deixe o mini-USB da **UART** no notebook, ou use o monitor.
+
+## passo a passo
+
+1. Com a placa ligada, tire o cabo micro-USB do notebook (a rede USB cai).
+2. Plugue placa → adaptador OTG → cabo → controle **antes** de abrir o jogo (o crispy só procura controle na inicialização).
+3. Aperte o botão **PS**. Os LEDs piscam e um deles fica aceso.
+4. Abra o jogo pelo serial (ou deixe o autostart ligado): `doom-funk`.
+   `de10-usb-mode status` mostra se o controle apareceu (linha "controles:").
+5. Botões:
+   - analógico esquerdo: anda e passo lateral
    - analógico direito: vira
-   - **r2**: atira · **quadrado**: usar/abrir porta · **l2** (segurar): correr
-   - **l1 / r1**: passo lateral esquerda/direita
-   - **bola / x**: arma anterior / próxima arma
-   - **start**: menu (no menu: direcional ou analógico navega, **r2** confirma, **quadrado** volta) · **triângulo**: mapa
-   - dica: aperta start e triângulo rapidinho; se segurar, o jogo abre e fecha de novo.
-6. pra voltar a rede: sai do jogo, tira o adaptador, liga o micro-usb de volta no notebook e roda no serial `de10-usb-mode gadget`. em alguns segundos `ssh igor@10.42.0.77` volta.
+   - **R2**: atira · **quadrado**: usar/abrir porta · **L2** (segurar): correr
+   - **L1 / R1**: passo lateral
+   - **bola / X**: arma anterior / próxima
+   - **start**: menu (direcional ou analógico navega, **R2** confirma, **quadrado** volta) · **triângulo**: mapa
+   - aperte start e triângulo; se segurar, o jogo abre e fecha de novo (o crispy retoggle a cada 5 tics).
+6. Para voltar a rede: saia do jogo, tire o adaptador, ligue o micro-USB no notebook e no serial `de10-usb-mode gadget`. Em alguns segundos `ssh` em `10.42.0.77` volta.
 
-se não funcionar (placa não vira host sozinha pelo adaptador):
-- pelo serial: `de10-usb-mode install-dtb`, depois **desliga e liga o 5v** (não usa `reboot`, reinício a quente ainda trava a placa). com esse dtb a placa sobe em modo rede como hoje, e aí `de10-usb-mode host` troca pra controle na hora e `de10-usb-mode gadget` volta pra rede. pra desfazer: `de10-usb-mode restore-dtb` + desliga/liga o 5v.
-- se o controle acender mas não responder, testa com `evtest` (escolhe "Sony PLAYSTATION(R)3 Controller") pra ver se os botões chegam.
-- a porta otg dá pouca corrente; se o controle ficar piscando sem parar, usa um hub usb com fonte.
+## se a placa não virar host sozinha
+
+Pelo serial: `de10-usb-mode install-dtb`, depois **desliga e liga o 5 V** (`reboot` a quente ainda pode travar). Com esse dtb a placa sobe em modo rede, `de10-usb-mode host` troca para controle na hora e `de10-usb-mode gadget` volta para rede. Para desfazer: `de10-usb-mode restore-dtb` + desliga/liga o 5 V.
+
+Se o controle acender e não responder, `evtest` no "Sony PLAYSTATION(R)3 Controller" confirma se os botões chegam. A porta OTG dá pouca corrente; se o LED ficar piscando, use um hub USB com fonte.
+
+## notas
+
+O mapeamento está em `linux/ds3/joypad.cfg.sh` e nas configs de `doom/config/`. Rumble (`SONY_FF`) e `uinput` vêm dos módulos em `linux/ds3/kmod/`. `fake_ds3.py` emula um pad por uinput para teste sem o controle.

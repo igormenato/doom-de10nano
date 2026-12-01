@@ -1,0 +1,43 @@
+# Linux no HPS
+
+Driver ALSA, ferramentas, scripts de placa e suporte ao DualShock 3.
+
+## snd-de10-hdmi
+
+Driver out-of-tree: card `DE10HDMI`, playback 48 kHz S16_LE estéreo. O buffer PCM é o ring na DDR (`0x3F200000`, `ioremap_wc`). hw pointer = `A_RPTR`; `A_WPTR` acompanha o `appl_ptr`. Sem mmap — `/etc/asound.conf` faz `default = plug:hw:DE10HDMI,0`.
+
+```
+make -C linux/snd-de10-hdmi KDIR=/caminho/linux-6.12.120
+# instale em /lib/modules/6.12.120-de10/updates/ e depmod
+```
+
+A árvore do kernel precisa ter sido compilada com `sdimage/kernel/kernel.config`. Carrega no boot por `conf/modules-load.d/de10-hdmi.conf`. Probe recusa (`-ENODEV`) se a FPGA estiver fora de user mode ou o ID de áudio não bater.
+
+## ferramentas (`tools/`)
+
+Cross-compile: `arm-linux-gnueabihf-gcc -O2 -o NOME NOME.c`.
+
+| bin | uso |
+|---|---|
+| `vidregs` | dump dos registradores LW; `vidregs i2c 42` lê o ADV7513 |
+| `fbtest` | padrão no console (`fbtest`, `fbtest anim 10`, `fbtest fill ff0000`) |
+| `fpgagrab out.ppm` | quadro que a FPGA está varrendo (`FB_BASE`) |
+| `drmgrab out.ppm` | buffer do CRTC simpledrm (libdrm); fallback do shim v1 |
+| `audiotool` | `mkwav` / `mksine` / `check` no ring (`-lm`) |
+
+## scripts (`scripts/`)
+
+| script | uso |
+|---|---|
+| `verify-board.sh` | check de vídeo 60 fps, I2C do ADV7513 e áudio ALSA |
+| `fpga-quiesce` | hook de shutdown: desliga DMA/áudio e desconfigura a FPGA (warm reboot) |
+| `de10-usb-mode` | `status` / `host` / `gadget` / `install-dtb` / `restore-dtb` |
+| `devmem2` | shim para `busybox devmem` |
+
+## DualShock 3 (`ds3/`)
+
+O kernel da imagem tem `HID_SONY=m` e `INPUT_JOYDEV=m`. Rumble (`SONY_FF`) e `uinput` vêm dos módulos out-of-tree em `ds3/kmod/`, instalados em `/lib/modules/6.12.120-de10/updates/`.
+
+`joypad.cfg.sh` grava o mapeamento no crispy (R2 atira, quadrado usa, etc.). `fake_ds3.py` emula um pad por uinput para teste sem hardware.
+
+Guia de uso: [docs/controle-ps3.md](../docs/controle-ps3.md).

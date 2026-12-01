@@ -1,89 +1,106 @@
-# fpga-video: HPS DDR framebuffer -> HDMI 640x480@60 on the DE10-Nano
+# FPGA: vídeo e áudio HDMI
 
-Lab spike, 2026-11-30. Mirror of the Quartus project on Igor's laptop: `~/doom-spike/fpga-video/`.
+Pipeline na lógica programável do Cyclone V: framebuffer e ring de áudio na DDR do HPS, HDMI pelo ADV7513. Sem Platform Designer — átomos HPS crus, no mesmo estilo do MiSTer `sys/sysmem.sv` (GPL-3.0).
 
-## Design (no Platform Designer)
-- `rtl/hps_fpga_interfaces.sv`: raw Cyclone V HPS atoms, adapted from MiSTer `sys/sysmem.sv` (GPL-3.0).
-  The f2sdram config is the same as MiSTer's: port0 128-bit, ports 1/2 64-bit and idle.
-  Added the lightweight HPS-to-FPGA AXI3 atom. The HPS DDR/IO are configured by the U-Boot SPL, so the FPGA project needs no HPS DDR pins.
-- `rtl/de10_video_top.sv`: altera_pll 50 -> 25.175 MHz (fractional, exact), with a single clock domain.
-  HDMI_TX_CLK is forwarded inverted through altddio_out. Data/DE/HS/VS go through fast output registers.
-- `rtl/video_core.sv`: AXI3 register slave, timing, fb_reader, and the test pattern mux.
-- `rtl/fb_reader.sv`: every vblank it drains, flushes, latches FB_BASE, and fetches 76800 x 128-bit words in 32-word bursts into a 512-word FWFT FIFO. Each word holds 4 XRGB8888 pixels. On underflow it outputs dark red.
-- `rtl/adv7513_i2c.sv`: ADV7513 init table (28 writes, with 0xD6=0xC0 so HPD is forced high), re-run every ~2 s.
-  It also handles host register read/write through the lw-bridge I2C register.
-- I2S pins T13/T11/U11/T12 are left unassigned.
+O HPS (DDR e I/O) é configurado pelo SPL do U-Boot; o projeto FPGA não leva pinos de DDR.
 
-## Register map (lw bridge 0xFF200000), see `linux/vidregs`
-| off | name | |
+## pipeline
+
+```
+DDR 0x3F000000 ──f2sdram p0 128b──► fb_reader ──► video_timing 640x480@60 ──► ADV7513 (RGB)
+DDR 0x3F200000 ──f2sdram p1  64b──► audio_ring_reader ──► async_fifo ──► i2s_tx 48 kHz ──► ADV7513 (I2S)
+HPS AXI3 ────────lw bridge──────────────────────► registradores em 0xFF200000
+                                                   adv7513_i2c (init ~2 s)
+```
+
+Clocks: PLL fracionário 50 → 25.175 MHz (pixel); segundo PLL 50 → 24.576 MHz (MCLK = 512 fs). Os dois grupos são assíncronos no SDC.
+
+`HDMI_TX_CLK` sai invertido por `altddio_out`. Dados/DE/HS/VS passam por registradores de saída rápidos. I2S: `HDMI_I2S` T13, `HDMI_LRCLK` T11, `HDMI_MCLK` U11 (DDIO), `HDMI_SCLK` T12.
+
+## RTL (`fpga/rtl/`)
+
+| arquivo | função |
+|---|---|
+| `de10_video_top.sv` | top: PLLs, pinos, HPS, DDIO |
+| `hps_fpga_interfaces.sv` | átomos Cyclone V: f2sdram (p0 128-bit, p1/p2 64-bit) + AXI3 lightweight |
+| `video_core.sv` | slave AXI3, timing, `fb_reader`, mux do test pattern, CSR de áudio |
+| `fb_reader.sv` | a cada vblank drena, dá flush, trava `FB_BASE` e busca 76800 palavras de 128 bits (4 pixels XRGB cada) em bursts de 32, FIFO FWFT de 512. Underflow → vermelho escuro |
+| `video_timing.sv` | 640×480@60 |
+| `adv7513_i2c.sv` | tabela de init (28 writes, `0xD6=0xC0` força HPD); reexecuta a cada ~2 s; R/W de registrador pelo host |
+| `audio_ring_reader.sv` | CSR + master Avalon-MM 64-bit no ring |
+| `async_fifo.sv` | FIFO dual-clock, ponteiros Gray, 32 × 64 bit (64 frames) |
+| `i2s_tx.sv` | Philips I2S, SCLK 64 fs, 16 bit; underrun → silêncio |
+| `fwft_fifo.sv` | FIFO do leitor de vídeo |
+
+Áudio no ADV7513: N = 6144 (`0x01..03 = 00 18 00`), `0x0A=00`, `0x0B=0E`, `0x0C=04`, `0x0D=10`, `0x14=02`, `0x15=20`, `0xAF=06`.
+
+## mapa de registradores (ponte LW, `0xFF200000`)
+
+Dump na placa: `vidregs`. Leia só com FPGA em user mode e ponte LW fora de reset.
+
+### vídeo
+
+| off | nome | |
 |---|---|---|
-| 00 | ID | 0xD00DF801 |
+| 00 | ID | RO `0xD00DF801` |
 | 04 | CTRL | [0] dma_en=1, [1] test pattern, [2] W1 re-init ADV7513, [3] auto re-init=1 |
-| 08 | FB_BASE | 0x3F000000 |
+| 08 | FB_BASE | endereço do quadro XRGB8888 (reset `0x3F000000`); travado no vblank |
 | 0C | STATUS | [0] init done, [1] init NACK, [2] HDMI_TX_INT, [3] reader busy, [4] fifo nonempty, [31:16] init passes |
-| 10 | FRAMES | |
-| 14 | UNDERFLOW | 4-px groups with no data, counted after the first fetch |
+| 10 | FRAMES | vblanks |
+| 14 | UNDERFLOW | grupos de 4 px sem dado, depois do primeiro fetch |
 | 18 | I2C | W: [16] read, [15:8] reg, [7:0] data. R: [7:0] data, [8] busy, [9] nack |
-| 1C | WORDS | 128-bit words received |
-| 20 | STALLS | read && waitrequest cycles |
-| 24 | POS | y<<16, x |
-| 28 | FIFO | level |
+| 1C | WORDS | palavras de 128 bits recebidas |
+| 20 | STALLS | ciclos com read && waitrequest |
+| 24 | POS | y≪16 \| x |
+| 28 | FIFO | ocupação |
 | 2C | SCRATCH | |
+| 30 | A_PLAYED | frames estéreo de 48 kHz tocados (sem silêncio) |
 
-## Linux side
-- DTS (`../sdimage/dts/socfpga_cyclone5_de10_nano.dts`): reserved-memory 0x3F000000 + 16 MiB no-map, and /chosen simple-framebuffer 640x480 x8r8g8b8, stride 2560. simpledrm gives /dev/fb0.
-- `sdcard/boot.cmd`: load soc_system.rbf at 0x03000000, then `fpga load 0`, `bridge enable`, and `mw.l 0xffc25080 0x3fff` (fpgaportrst, same as MiSTer).
-  Bootargs add `console=tty1`, so fbcon shows on HDMI.
-  Escape hatch: at the U-Boot prompt run `setenv nofpga 1; boot`.
-- RBF: `quartus_cpf -c -o bitstream_compression=on output_files/de10_video.sof soc_system.rbf`. MSEL reads 01010 (FPPx32, compression allowed).
-- Tools: `linux/fbtest` (static armhf: `fbtest`, `fbtest anim 10`, `fbtest fill ff0000`), `linux/vidregs` (`vidregs`, `vidregs i2c 42`), and `linux/verify-board.sh`.
-- `deploy.sh` (laptop) backs up /boot files into /boot/pre-fpga-video/, copies, reboots, captures serial, and runs verify. It writes deploy.log, boot-serial.log and verify.log.
+### áudio (`0x100 + 4*n`, ver `audio_ring_reader.sv`)
 
-## Verified
-- Verilator (`sim/`, `make run`) with an Avalon memory model (30% random waitrequest, 10-40 cycle latency), an AXI master and an ADV7513 I2C slave model:
-  - 307200/307200 pixels match the DDR image.
-  - A buffer switch via FB_BASE matches.
-  - 0 underflows.
-  - 28 I2C init writes land.
-  - A host I2C read of 0x42 returns 0x70, and a host write works.
-- Quartus 25.1std Lite: 488 ALMs (1%), 707 regs, 5 M10K, 1 PLL. Fmax 76.5 MHz (slow 100C) against 25.175 MHz needed. Worst setup slack 25.98 ns, hold 0.17 ns.
+| off | nome | |
+|---|---|---|
+| 100 | A_CTRL | [0] EN. Com EN=0 e idle, RPTR fica em 0 |
+| 104 | A_BASE | início do ring, alinhado em 8 bytes |
+| 108 | A_SIZE | tamanho em bytes, múltiplo de 8 |
+| 10C | A_WPTR | offset de escrita (software) |
+| 110 | A_RPTR | offset de leitura (hardware) |
+| 114 | A_UNDERRUN | frames de silêncio; qualquer write zera |
+| 118 | A_LEVEL | ocupação da FIFO em beats |
+| 11C | A_ID | RO `0xA0D10001` |
 
-## Recovery
-- Bad FPGA image: interrupt U-Boot on serial, then `setenv nofpga 1; boot`.
-- Restore the old boot files: `cp /boot/pre-fpga-video/* /boot/`.
-- Never read 0xFF800000 (L3 GPV) with devmem: it hangs the bus. This happened once on 2026-11-30 and needed a power cycle.
+Ring vazio ⇔ RPTR == WPTR. O escritor deixa pelo menos 8 bytes livres. BASE/SIZE só mudam com EN=0. Até 64 frames (~1.3 ms) ficam em voo na FIFO.
 
-## 2026-11-30 (2): HDMI audio
-- RTL: `async_fifo.sv`, `audio_ring_reader.sv` and `i2s_tx.sv` come from `../audio-sim`.
-  - `i2s_tx` gained `played_toggle`.
-  - `audio_ring_reader`'s `localparam` in the port list became a `parameter`, because Quartus std rejects it. The FIFO array was also rewritten in `[0:N-1]` form.
-- f2sdram port 1 (64-bit, already in MiSTer's config) is the audio ring reader, clocked by clk_pix. Port 0 is still video.
-- Second fractional PLL: `apll` gives exactly 24.576 MHz (MCLK = 512 fs). SCLK is 64 fs and LRCLK is 48 kHz.
-- Pins: HDMI_I2S T13, HDMI_LRCLK T11, HDMI_MCLK U11 (through DDIO), HDMI_SCLK T12.
-- The SDC treats pll and apll as asynchronous clock groups.
-- ADV7513 init adds: N = 6144 (0x01..03 = 00 18 00), 0x0A=00, 0x0B=0E, 0x0C=04, 0x0D=10, 0x14=02, CTS 74250 in 0x07..09 (auto CTS, so these are unused, same as MiSTer), 0x73=01, 0x76=00. 0x15=20 and 0xAF=06 were already there.
-- New registers: 0x30 A_PLAYED. The audio CSR sits at 0x100..0x11C: CTRL, BASE, SIZE, WPTR, RPTR, UNDERRUN (write clears), LEVEL, ID 0xA0D10001.
-- Ring: 0x3F200000, up to 128 KiB. It sits inside the existing 16 MiB no-map reservation at 0x3F000000, so the dts is unchanged.
-- Linux: `linux/snd-de10-hdmi/` is an out-of-tree ALSA driver, card `DE10HDMI`, 48 kHz S16_LE stereo playback.
-  - The PCM buffer is the ring itself (ioremap_wc).
-  - hw pointer = A_RPTR. A_WPTR is set from appl_ptr in `.ack` and in a 2 ms hrtimer, holding back 2 frames when the ring is full.
-  - No mmap (RW access only), so `/etc/asound.conf` makes default = `plug:hw:DE10HDMI,0`.
-  - Loaded at boot through `/etc/modules-load.d/de10-hdmi.conf`. If the bitstream is wrong or the FPGA isn't loaded, the probe refuses (-ENODEV).
-  - Latency: the ring is whatever ALSA buffer the app picks, plus at most 64 frames (1.3 ms) of FPGA FIFO.
-- Tools: `linux/audiotool` (`mkwav`, `mksine`, `check`) and `verify-board.sh`, which now has an audio section.
-- Sim: `sim/` covers video and audio with two clocks.
-  - 200 ms run: 48000.2 frames/s.
-  - 9601/9601 I2S frames match the ring.
-  - 0 underruns while fed. Underrun counts once the writer stops, and RPTR goes back to 0 on disable.
-- Quartus:
-  - Size: 856 ALMs (2%), 1148 registers, 7 M10K, 2 PLLs.
-  - Fmax: clk_pix 57.7 MHz (needs 25.175), clk_audio 141 MHz (needs 24.576).
-  - Slack: worst setup 22.4 ns; worst hold 0.114 ns.
-- Deploy: `deploy-audio.sh` on the laptop. Backups go to `/boot/pre-audio/soc_system.rbf` (the video-only rbf) and `/etc/asound.conf.pre-de10` (there was none).
-- **12:36 warm-reboot hang:** `systemctl reboot` with the FPGA configured and f2sdram active hung the board. The serial log shows 4 SPL banners and then silence, and it needed a power cycle.
-  - The fix is `linux/fpga-quiesce`, a systemd-shutdown hook. It turns off video DMA and audio EN, sets fpgaportrst=0 and brgmodrst=7, and sets nconfigpull. That puts the FPGA in the same unconfigured state as after power-on.
-  - `deploy-audio-2.sh` installs the hook after the power cycle. It has NOT been tested with a warm reboot yet.
-- **12:52 hook installed** at `/usr/lib/systemd/system-shutdown/fpga-quiesce` (`/lib` is the same directory on usrmerge). Mode 0755, sha256 `bf268610fc0dbdeaffb1e977f397edd2bb69ac5eac02ca6e4067527887d98531`, same as `linux/fpga-quiesce`.
-  - deploy-audio-2.sh did run, and verify exited 0 at 12:51. Its scp of the hook failed only because the directory didn't exist, so I created it.
-  - Dry run with the writes turned into echo: fpgamgr stat 0x54 (user mode), brgmodrst 0, and fpgamgr ctrl 0x2C0, which the hook would set to 0x2C5. All 5 writes would run.
-  - Not yet tested with a real warm reboot.
+## DDR reservada
+
+16 MiB `no-map` em `0x3F000000` (`sdimage/dts/socfpga_cyclone5_de10_nano.dts`). O `/chosen/simple-framebuffer` (640×480, x8r8g8b8, stride 2560) vira o console via simpledrm (`/dev/fb0`). O ring de áudio (até 128 KiB em `0x3F200000`) e os três buffers do doom cabem na mesma janela.
+
+## boot
+
+`sdimage/boot/boot.cmd`: carrega `soc_system.rbf` em `0x03000000`, `fpga load 0`, `bridge enable`, `mw.l 0xffc25080 0x3fff` (libera as portas f2sdram). RBF compactado (`quartus_cpf -c -o bitstream_compression=on`); MSEL da placa é FPPx32.
+
+Escape no prompt do U-Boot: `setenv nofpga 1; boot`.
+
+No shutdown, `linux/scripts/fpga-quiesce` desliga DMA de vídeo e EN de áudio, zera `fpgaportrst`, põe as pontes em reset e puxa `nconfigpull`. Sem isso, `systemctl reboot` com f2sdram ativo trava o SPL.
+
+## Linux
+
+- `linux/snd-de10-hdmi/`: ALSA `DE10HDMI`, playback 48 kHz S16_LE estéreo. O buffer PCM é o próprio ring (`ioremap_wc`). hw pointer = `A_RPTR`; `A_WPTR` sai do `appl_ptr` em `.ack` e num hrtimer de 2 ms. Sem mmap (só RW); `/etc/asound.conf` faz `default = plug:hw:DE10HDMI,0`. Probe recusa (`-ENODEV`) se o bitstream estiver errado ou a FPGA descarregada.
+- Ferramentas: `vidregs`, `fbtest`, `audiotool`, `fpgagrab`, `verify-board.sh`. Ver [linux/README.md](../linux/README.md).
+
+## simulação
+
+```
+make -C fpga/sim/video          # pixel a pixel + I2C + troca de FB_BASE
+make -C fpga/sim/audio run      # ring → I2S bit a bit; mutate.sh = 5 mutantes
+```
+
+Vídeo (modelo Avalon com waitrequest aleatório): 307200/307200 pixels iguais à imagem na DDR, 0 underflows, 28 writes de init no ADV7513.
+
+Áudio (200 ms): 48000.2 frames/s, 9601/9601 frames I2S iguais ao ring, 0 underruns com escritor ativo. Os 5 mutantes falham o testbench.
+
+## síntese
+
+Quartus Prime Lite 25.1std, `fpga/build.sh` (~4 min). Recusa slack negativo e copia os summaries para `fpga/reports/`.
+
+Fit atual: 856 ALMs (2%), 1148 registradores, 7 M10K, 2 PLLs. Fmax: clk_pix 57.7 MHz (precisa 25.175), clk_audio 141 MHz (precisa 24.576). Pior slack: setup 22.4 ns, hold 0.114 ns.

@@ -11,7 +11,7 @@ Executar o crispy-doom (com os assets livres do Freedoom) no processador ARM Cor
 
 ## 1. Hardware (FPGA, Verilog/SystemVerilog)
 
-- Integração do HPS no Platform Designer (pontes f2sdram e lightweight HPS-to-FPGA).
+- Integração do HPS via átomos Cyclone V (pontes f2sdram e lightweight HPS-to-FPGA), sem Platform Designer.
 - Pipeline de vídeo: PLL de pixel, gerador de timing 640x480 a 60 Hz, leitor de framebuffer na DDR e interface paralela com o transmissor HDMI ADV7513.
 - Pipeline de áudio: leitor de ring buffer na DDR, travessia de domínio de clock (FIFO assíncrona), serializador I2S de 48 kHz e 16 bits, e PLL de áudio.
 - Registradores de controle e status (ponteiros, nível e contador de underrun).
@@ -21,22 +21,21 @@ Executar o crispy-doom (com os assets livres do Freedoom) no processador ARM Cor
 - Device tree com framebuffer reservado na DDR.
 - Driver simples de áudio integrado ao ALSA.
 - Inicialização do ADV7513 via I2C.
-- crispy-doom compilado para ARM e configurado para o framebuffer.
+- crispy-doom compilado para ARM, com shim de vídeo direto na FPGA e patch de `R_DrawColumn`/`R_DrawSpan` de saída idêntica.
 
 ## 3. Conteúdo
 
-- Trilha sonora customizada empacotada como PWAD, sem alteração do código do jogo.
+- Trilha sonora customizada via music pack do crispy (substituição por SHA1 dos lumps).
 
 ## 4. Verificação
 
-- Simulação com testbench automatizado em Verilator (já validado para o áudio: transferência bit a bit exata, frequências de clock e tratamento de underrun).
-- Testes na placa: medição de FPS com timedemo e avaliação da qualidade do áudio.
+- Simulação Verilator do vídeo (comparação pixel a pixel) e do áudio (transferência bit a bit, frequências de clock, underrun e mutantes).
+- Testes na placa: timedemo, captura do HDMI e checagem do ring ALSA/I2S.
 
 # Fora do escopo
 
 - Aceleração gráfica em hardware.
-- Escalonamento de vídeo além de 640x480.
-- Alteração do motor do jogo.
+- Resolução além de 640x480.
 - Qualquer hardware adicional além da placa DE10-Nano.
 
 # Entregáveis
@@ -55,8 +54,8 @@ Executar o crispy-doom (com os assets livres do Freedoom) no processador ARM Cor
 
 # Etapas
 
-1. Pipeline de áudio em simulação (concluído).
-2. Pipeline de vídeo em simulação.
-3. Integração no Quartus e testes na placa.
-4. Linux, driver de áudio e execução do jogo.
-5. Testes finais e relatório.
+1. Pipeline de áudio em simulação — feito.
+2. Pipeline de vídeo em simulação — feito.
+3. Integração no Quartus e testes na placa — feito.
+4. Linux, driver de áudio e execução do jogo — feito.
+5. Testes finais e relatório — feito.

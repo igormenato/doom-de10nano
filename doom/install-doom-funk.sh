@@ -1,6 +1,6 @@
 #!/bin/bash
 # Roda NA PLACA como root. Idempotente.
-# Espera nesta pasta (copie de artifacts/ ou compile, ver docs/README.md):
+# Espera nesta pasta (copie de artifacts/ ou compile, ver README.md):
 #   doom-funk doom-funk-track doom-funk.service   (de doom/launcher/)
 #   doomfb-fpga.so     shim v3 (doom/shim/doomfb.c)       -- obrigatório
 #   doomfb.so          shim v1 drm (fallback DOOMFB_LEGACY) -- opcional

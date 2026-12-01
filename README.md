@@ -1,6 +1,6 @@
 # doom-de10nano
 
-crispy-doom + freedoom2 rodando no **DE10-Nano** (Cyclone V SoC), com vídeo e áudio HDMI saindo pela FPGA e trilha de funk mandelão. Debian 13 (trixie) armhf, kernel 6.12.120-de10.
+crispy-doom + freedoom2 no **DE10-Nano** (Cyclone V SoC): vídeo e áudio HDMI pela FPGA, trilha de funk mandelão. Debian 13 (trixie) armhf, kernel 6.12.120-de10.
 
 ![MAP01 em hires 60 fps, capturado do framebuffer da FPGA](docs/img/doom_hdmi_hires60_map01.png)
 
@@ -8,8 +8,8 @@ crispy-doom + freedoom2 rodando no **DE10-Nano** (Cyclone V SoC), com vídeo e �
 
 ```
  HPS (ARM Cortex-A9 x2, Linux)                               FPGA (fpga/rtl)
- ┌──────────────────────────────────────┐   f2sdram (64b)   ┌─────────────────────────────────┐
- │ crispy-doom-opt (CPU1)               │ ◄──────────────── │ fb_reader -> video_timing        │──► ADV7513
+ ┌──────────────────────────────────────┐                   ┌─────────────────────────────────┐
+ │ crispy-doom-opt (CPU1)               │ ◄── f2sdram ───── │ fb_reader -> video_timing        │──► ADV7513
  │   └ doomfb-fpga.so (LD_PRELOAD)      │   lê DDR          │   640x480@60, XRGB, FB_BASE no   │    HDMI
  │       thread CPU0: paleta+escala ──► │ 0x3F400000..      │   vblank (page flip sem tearing) │
  │       3 buffers, escreve FB_BASE     │                   │ audio_ring_reader -> async_fifo  │
@@ -19,91 +19,100 @@ crispy-doom + freedoom2 rodando no **DE10-Nano** (Cyclone V SoC), com vídeo e �
  │ simpledrm (console em 0x3F000000)    │                   └─────────────────────────────────┘
  └──────────────────────────────────────┘
 ```
-- **Janela reservada na DDR:** 0x3F000000–0x3FFFFFFF.
-  - console simpledrm: 0x3F000000
-  - ring de áudio: 0x3F200000
-  - buffers do doom: 0x3F400000, 0x3F600000, 0x3F800000
-- **Registradores (ponte LW, 0xFF200000):**
-  - 0x08 FB_BASE
-  - 0x10 FRAMES
-  - 0x14 UNDERFLOW
-  - 0x30 A_PLAYED
-  - 0x100.. CSR de áudio (0x110 A_RPTR, 0x114 A_UNDERRUN)
-  - Mapa completo em [docs/fpga-video.md](docs/fpga-video.md).
-- **Fit (vídeo+áudio):** 856 ALMs (2%), 7 blocos de RAM, 2 PLLs, timing fecha com folga (pior slack: setup 22.4 ns, hold 0.114 ns). Quartus Prime Lite 25.1std, sem Platform Designer. O `fpga/build.sh` reproduz o rbf da placa byte a byte (sha256 b4b8868f…).
+
+Janela reservada na DDR, `0x3F000000`–`0x3FFFFFFF`:
+
+| região | endereço |
+|---|---|
+| console simpledrm | `0x3F000000` |
+| ring de áudio | `0x3F200000` |
+| buffers do doom (3) | `0x3F400000`, `0x3F600000`, `0x3F800000` |
+
+Registradores na ponte LW (`0xFF200000`): `FB_BASE` em `0x08`, CSR de áudio em `0x100…`. Mapa em [docs/fpga-video.md](docs/fpga-video.md).
+
+O RTL cabe em 856 ALMs (2%), 7 blocos de RAM e 2 PLLs. Quartus Prime Lite 25.1std, sem Platform Designer. `fpga/build.sh` gera o rbf.
 
 ## estrutura
-| pasta | o quê |
-|---|---|
-| `fpga/` | `rtl/` (SystemVerilog), `quartus/` (qpf/qsf/sdc), `sim/video` (Verilator, testbench que compara o quadro pixel a pixel), `sim/audio` (testbench do ring→I2S + mutantes), `reports/`, `build.sh`, scripts de deploy |
-| `linux/` | driver ALSA `snd-de10-hdmi`; ferramentas (`fbtest`, `vidregs`, `audiotool`, `drmgrab`, `fpgagrab`); `asound.conf`; modules-load/modprobe; `verify-board.sh`, `fpga-quiesce`, `de10-usb-mode`; controle DS3 (`ds3/`) |
-| `sdimage/` | scripts da imagem (U-Boot fragment + patch + config, kernel fragment + config, dts, boot.cmd) |
-| `doom/` | shim `doomfb` (v3) e build; patch + build do crispy otimizado; launcher `doom-funk`, `doom-funk-track`, service, `install-doom-funk.sh`; configs; mapa do music pack |
-| `docs/` | notas detalhadas: [fpga-video](docs/fpga-video.md), [doom](docs/doom-notes.md), [controle PS3](docs/controle-ps3.md), [escopo](docs/escopo.md), [imagem SD](sdimage/README.md) |
-| `artifacts/` | binários, ignorados pelo git. Veja [artifacts/README.md](artifacts/README.md) e `./fetch-artifacts.sh` |
 
-## como compilar
-1. **FPGA:** no laptop, rode `PATH=/home/igor/altera_lite/25.1std/quartus/bin:$PATH fpga/build.sh` (~4 min). Ele gera `artifacts/soc_system.built.rbf` (compactado; MSEL FPPx32) e confere se o timing fecha.
-   - simulação: `make -C fpga/sim/video` e `make -C fpga/sim/audio run`.
-2. **Imagem SD (U-Boot + kernel + rootfs):** siga [sdimage/README.md](sdimage/README.md). Usa Debian 13 x86_64, gcc-arm-linux-gnueabihf 14, debootstrap e qemu-arm.
-3. **Driver de áudio:** `make -C linux/snd-de10-hdmi KDIR=/caminho/linux-6.12.120`. A árvore precisa estar compilada com `sdimage/kernel/kernel.config`. Depois instale em `/lib/modules/6.12.120-de10/updates/`.
-4. **Ferramentas:** `arm-linux-gnueabihf-gcc -O2 -o X linux/tools/X.c` (para `audiotool` e `fbtest` também).
+| pasta | conteúdo |
+|---|---|
+| `fpga/` | RTL SystemVerilog, projeto Quartus, simulação Verilator (vídeo e áudio) |
+| `linux/` | driver ALSA, ferramentas, scripts, módulos DS3 — [linux/README.md](linux/README.md) |
+| `sdimage/` | U-Boot, kernel, dts e scripts da imagem SD — [sdimage/README.md](sdimage/README.md) |
+| `doom/` | shim, patch do crispy, launcher, music pack |
+| `docs/` | [FPGA](docs/fpga-video.md), [controle PS3](docs/controle-ps3.md), [escopo](docs/escopo.md) |
+| `artifacts/` | binários (fora do git) — [artifacts/README.md](artifacts/README.md), `./fetch-artifacts.sh` |
+
+## na placa
+
+1. Grave o cartão: `xzcat artifacts/de10-nano-trixie.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress`.
+2. Na partição FAT (`/boot`): `soc_system.rbf`, o dtb e `boot.scr` gerado de `sdimage/boot/boot.cmd`:
+
+   ```
+   mkimage -A arm -T script -d boot.cmd boot.scr
+   ```
+
+   O U-Boot carrega a FPGA. No prompt serial, `setenv nofpga 1; boot` sobe o Linux sem ela.
+3. Rede USB gadget em `10.42.0.77`. Login `root` / `doom` (senha temporária).
+4. Conf e ferramentas: `asound.conf` em `/etc`; modules-load/modprobe em `/etc`; scripts e bins em `/usr/local/bin`; `fpga-quiesce` em `/usr/lib/systemd/system-shutdown/`.
+5. Doom: copie para a placa `doom/launcher/*`, `doom/install-doom-funk.sh`, `doomfb-fpga.so`, `crispy-doom-opt` e `mandelao.ogg`. Rode `bash install-doom-funk.sh` (instala crispy-doom e freedoom pelo apt, aplica hires 60).
+
+Jogar:
+
+```
+doom-funk                  # opcional: -warp 1
+doom-funk -timedemo demo1
+doom-funk-track arquivo.ogg|mp3|flac
+```
+
+Fallbacks: `DOOMFB_LEGACY=1` (shim antigo + crispy do Debian), `DOOMFB_MODE=drm` (sem escrita direta na FPGA), `DOOMFB=0` (kmsdrm/GLES), `DOOM_BIN=/usr/games/crispy-doom`.
+
+Diagnóstico: `DOOMFB_STATS=1 doom-funk` (fps no HDMI), `fpgagrab out.ppm`, `audiotool check`, `verify-board.sh`.
+
+Controle PS3 com fio: [docs/controle-ps3.md](docs/controle-ps3.md). A porta OTG é rede USB **ou** host do controle; `de10-usb-mode` troca.
+
+Autostart (desligado por padrão): `doom-funk.service` abre o jogo no HDMI (tty1) a cada boot e reabre em 3 s se fechar. Serial (ttyS0, 115200) e ssh continuam no ar.
+
+```
+systemctl enable --now doom-funk
+systemctl disable --now doom-funk; systemctl start getty@tty1
+systemctl stop doom-funk; systemctl start getty@tty1
+journalctl -u doom-funk -f
+```
+
+## reconstruir
+
+1. **FPGA:** `PATH=/caminho/quartus/bin:$PATH fpga/build.sh` (~4 min). Gera `artifacts/soc_system.built.rbf` (compactado, MSEL FPPx32) e recusa slack negativo.
+   Simulação: `make -C fpga/sim/video` e `make -C fpga/sim/audio run`.
+2. **Imagem SD:** [sdimage/README.md](sdimage/README.md).
+3. **Driver ALSA:** `make -C linux/snd-de10-hdmi KDIR=/caminho/linux-6.12.120` (árvore compilada com `sdimage/kernel/kernel.config`). Instale em `/lib/modules/6.12.120-de10/updates/`.
+4. **Ferramentas:** `arm-linux-gnueabihf-gcc -O2 -o X linux/tools/X.c` (`audiotool` precisa `-lm`; `drmgrab` precisa de libdrm).
 5. **Shim:** `doom/shim/build.sh`.
-6. **crispy otimizado:** compila na placa. Veja [doom/crispy/README.md](doom/crispy/README.md).
+6. **crispy otimizado:** na placa, [doom/crispy/README.md](doom/crispy/README.md).
 
-## como gravar e instalar
-1. **Cartão SD:** `xzcat artifacts/de10-nano-trixie.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress`.
-2. **Bitstream e boot:** copie `soc_system.rbf`, `sdimage/boot/boot.cmd` (gera o boot.scr com `mkimage -A arm -T script -d boot.cmd boot.scr`) e o dtb para a partição FAT (`/boot`). Quem carrega a FPGA é o U-Boot. Para pular, no prompt serial: `setenv nofpga 1; boot`.
-3. **Rede:** a placa fala com o laptop por USB gadget ethernet (`g_ether`), em 10.42.0.77. Login `root`/`doom` (senha temporária, troque!).
-4. **Linux:** `asound.conf` → `/etc`; confs → `/etc/modules-load.d` e `/etc/modprobe.d`; scripts e ferramentas → `/usr/local/bin`; `fpga-quiesce` → `/usr/lib/systemd/system-shutdown/`.
-5. **Doom:** copie para uma pasta na placa os arquivos de `doom/launcher/`, `doom/install-doom-funk.sh`, `doomfb-fpga.so`, `crispy-doom-opt` e `mandelao.ogg`. Depois rode `bash install-doom-funk.sh`. Ele instala crispy-doom e freedoom pelo apt e aplica a config hires 60.
+## resultados
 
-## como rodar
-- Jogar: `doom-funk` (opcional: `-warp 1`). Benchmark: `doom-funk -timedemo demo1`. Trocar a música: `doom-funk-track arquivo.ogg|mp3|flac`.
-- **fallbacks:**
-  - `DOOMFB_LEGACY=1 doom-funk`: shim antigo + crispy do Debian
-  - `DOOMFB_MODE=drm`: sem escrever direto na FPGA
-  - `DOOMFB=0`: kmsdrm/GLES, lento
-  - `DOOM_BIN=/usr/games/crispy-doom`: binário do Debian
-- **diagnóstico:**
-  - `DOOMFB_STATS=1 doom-funk` mostra fps no HDMI
-  - `fpgagrab out.ppm` captura o quadro que está na tela
-  - `audiotool check` confere o ring de áudio
-  - `verify-board.sh` faz o check geral
-- **controle PS3 com fio:** [docs/controle-ps3.md](docs/controle-ps3.md). Precisa do modo host no OTG: `de10-usb-mode`.
+timedemo demo1, hires 640x400, ALSA:
 
-## autostart (opcional, desligado por padrão)
-`doom-funk.service` faz a placa entrar direto no jogo no HDMI (tty1) a cada boot. Se o jogo fechar, ele reabre em 3 s.
-O console continua acessível pelo serial (ttyS0, 115200) e pelo ssh.
-```
-systemctl enable --now doom-funk                          # liga (já abre o jogo)
-systemctl disable --now doom-funk; systemctl start getty@tty1   # desliga e volta o login no tty1
-systemctl stop doom-funk; systemctl start getty@tty1      # só fecha agora, sem mexer no boot
-journalctl -u doom-funk -f                                # log
-```
-
-## resultados (30/11/2026)
-| config (hires 640x400, ALSA) | timedemo demo1 |
+| config | fps |
 |---|---|
-| antes: crispy Debian + shim v1 (simpledrm) | 45.5 fps |
+| crispy Debian + shim v1 (simpledrm) | 45.5 |
 | shim v3 (FPGA direto, conversão no CPU0) | 49.5 |
 | + -O3/NEON/LTO | 51.3 |
-| + R_DrawColumn/R_DrawSpan otimizados (saída idêntica) | 57.6 |
-| + `snd_musicdevice 8` (sem o emulador OPL rodando à toa) | **92.5** |
+| + `R_DrawColumn`/`R_DrawSpan` (saída idêntica) | 57.6 |
+| + `snd_musicdevice 8` (sem emulador OPL ocioso) | **92.5** |
 
-- **Em jogo** (uncapped + vsync): MAP01 e MAP20 a **60 fps estáveis no HDMI** (≈299 quadros novos / 299 vblanks, 0–1 repeat). O jogo ainda tem ~8 ms livres por quadro. Medido com o jogador parado no início do mapa, sem combate.
-- **Áudio:**
-  - ALSA 48 kHz, A_PLAYED ~49k quadros/s, A_UNDERRUN 0, ring com L≠R.
-  - Captura da música: pico em 51.9 Hz, correlação 1.00 com a trilha original.
-- **FPGA:** simulação do vídeo com 0 pixels diferentes em 307200; testbench do áudio pega os 5 mutantes.
+Em jogo (uncapped + vsync): MAP01 e MAP20 a **60 fps estáveis no HDMI** (~299 quadros novos / 299 vblanks). Sobram ~8 ms por quadro com o jogador parado no início do mapa.
+
+Áudio: ALSA 48 kHz, `A_PLAYED` ~49k quadros/s, `A_UNDERRUN` 0, ring com L≠R. Captura da música com pico em 51.9 Hz e correlação 1.00 com a trilha.
+
+FPGA: simulação de vídeo com 0 pixels diferentes em 307200; testbench de áudio pega os 5 mutantes.
 
 ## problemas conhecidos
-- **Warm reboot:** antes travava o U-Boot SPL. Com o `fpga-quiesce` instalado, passou no teste de 30/11 (15:37): `systemctl reboot` → um só banner do SPL, FPGA carregada pelo U-Boot, ssh de volta em ~40 s, `verify-board.sh` com vídeo 60 fps e áudio OK (log em `artifacts/warmreboot-serial.log`). Se travar de novo, desligue e ligue na tomada. O plano B é carregar o rbf pelo Linux (fpga-manager) em vez do U-Boot.
-- **NUNCA leia endereços físicos aleatórios** com devmem. `devmem 0xFF800000` travou a placa.
-  - Só leia 0xFF200000 depois de conferir FPGA em user mode (`0xFF706000 & 7 == 4`) e ponte LW fora de reset (`0xFFD0501C` bit1 == 0). O `verify-board.sh` e o shim já fazem isso.
-- **OTG: rede ou controle, não os dois.** A porta OTG é a rede USB (gadget) **ou** o host do controle PS3. Mudar para host derruba a rede 10.42.0.77, e o hardware precisa de ID pin/VBUS (ver docs/controle-ps3.md).
-- **`/dev/fb0` não mostra o jogo.** É a emulação fbdev do simpledrm. Use `fpgagrab`.
-- **Dicas de áudio:**
-  - `aplay` com WAV 44.1 kHz direto no hw falha. Use o `default`, que reamostra.
-  - `SDL_DISKAUDIODELAY=0` gera captura muda.
-- **Música:** a trilha não está no git (direitos autorais). Veja [doom/music/README.md](doom/music/README.md).
+
+- **Warm reboot.** O `fpga-quiesce` no shutdown deixa a FPGA no estado de power-on, para o SPL do U-Boot não travar. Se travar, desligue e ligue na tomada.
+- **devmem em endereço aleatório trava a placa.** `devmem 0xFF800000` (L3 GPV) já fez isso. Leia `0xFF200000` só com FPGA em user mode (`0xFF706000 & 7 == 4`) e ponte LW fora de reset (`0xFFD0501C` bit 1 == 0). `verify-board.sh` e o shim já conferem.
+- **OTG: rede ou controle.** A mesma porta é gadget ethernet (`10.42.0.77`) ou host do DS3. Ver [docs/controle-ps3.md](docs/controle-ps3.md).
+- **`/dev/fb0` é o console do simpledrm.** O quadro do HDMI está nos buffers da FPGA: `fpgagrab`.
+- **Áudio.** `aplay` de WAV 44.1 kHz direto no `hw` falha; o `default` reamostra. `SDL_DISKAUDIODELAY=0` gera captura muda.
+- **Música.** A trilha fica fora do git (direitos autorais): [doom/music/README.md](doom/music/README.md).
