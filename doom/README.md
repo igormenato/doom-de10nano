@@ -10,7 +10,7 @@ doom-funk -timedemo demo1
 ```
 
 `install-doom-funk.sh` (nesta pasta, shim e launcher ao lado) instala o shim,
-o crispy otimizado se existir, o unit systemd sem habilitar autostart, e o
+o crispy otimizado se existir, o unit systemd (autostart no HDMI) e o
 mapeamento do DualShock 3.
 
 | | |

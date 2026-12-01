@@ -12,7 +12,7 @@ A porta OTG (micro-USB) é o controle. Console: mini-USB UART. Rede: RJ45.
 1. Placa → OTG → cabo → controle **antes** de abrir o jogo (o crispy só enumera
    na inicialização).
 2. Botão **PS**. Os LEDs piscam e um deles fica aceso.
-3. `doom-funk` no serial, ou autostart. `de10-usb-mode status` lista o controle.
+3. O jogo sobe no HDMI no boot. Plugue o controle **antes**. `de10-usb-mode status` lista o controle.
 
 | | |
 |---|---|
