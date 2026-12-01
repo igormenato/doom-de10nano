@@ -24,7 +24,7 @@ Clocks: PLL fracionário 50 → 25.175 MHz (pixel); segundo PLL 50 → 24.576 MH
 | `de10_video_top.sv` | top: PLLs, pinos, HPS, DDIO |
 | `hps_fpga_interfaces.sv` | átomos Cyclone V: f2sdram (p0 128-bit, p1/p2 64-bit) + AXI3 lightweight |
 | `video_core.sv` | slave AXI3, timing, `fb_reader`, mux do test pattern, CSR de áudio |
-| `fb_reader.sv` | a cada vblank drena, dá flush, trava `FB_BASE` e busca 76800 palavras de 128 bits (4 pixels XRGB cada) em bursts de 32, FIFO FWFT de 512. Underflow → vermelho escuro |
+| `fb_reader.sv` | a cada vblank drena, dá flush, trava `FB_BASE`. XRGB: 76800 palavras de 128 bits (4 px). `pal8`: 19200 palavras (16 índices) + LUT 256×24. Bursts de 32, FIFO FWFT de 512. Underflow → vermelho escuro |
 | `video_timing.sv` | 640×480@60 |
 | `adv7513_i2c.sv` | tabela de init (28 writes, `0xD6=0xC0` força HPD); reexecuta a cada ~2 s; R/W de registrador pelo host |
 | `audio_ring_reader.sv` | CSR + master Avalon-MM 64-bit no ring |
@@ -42,9 +42,10 @@ Dump na placa: `vidregs`. Leia só com FPGA em user mode e ponte LW fora de rese
 
 | off | nome | |
 |---|---|---|
-| 00 | ID | RO `0xD00DF801` |
-| 04 | CTRL | [0] dma_en=1, [1] test pattern, [2] W1 re-init ADV7513, [3] auto re-init=1 |
-| 08 | FB_BASE | endereço do quadro XRGB8888 (reset `0x3F000000`); travado no vblank |
+| 00 | ID | RO `0xD00DF802` |
+| 04 | CTRL | [0] dma_en=1, [1] test pattern, [2] W1 re-init ADV7513, [3] auto re-init=1, [4] pal8 (8 bpp + paleta) |
+| 08 | FB_BASE | endereço do quadro (XRGB8888 ou 8 bpp); reset `0x3F000000`; travado no vblank |
+| 40 | PALETTE | W `[31:24]` índice, `[23:0]` RGB (uma cor por write); só com `pal8` |
 | 0C | STATUS | [0] init done, [1] init NACK, [2] HDMI_TX_INT, [3] reader busy, [4] fifo nonempty, [31:16] init passes |
 | 10 | FRAMES | vblanks |
 | 14 | UNDERFLOW | grupos de 4 px sem dado, depois do primeiro fetch |
@@ -107,7 +108,7 @@ make -C fpga/sim/video          # pixel a pixel + I2C + troca de FB_BASE
 make -C fpga/sim/audio run      # ring → I2S bit a bit; mutate.sh = 5 mutantes
 ```
 
-Vídeo (modelo Avalon com waitrequest aleatório): 307200/307200 pixels iguais à imagem na DDR, 0 underflows, 28 writes de init no ADV7513.
+Vídeo (modelo Avalon com waitrequest aleatório): 307200/307200 pixels XRGB e 307200/307200 no modo `pal8`, 0 underflows, 28 writes de init no ADV7513.
 
 Áudio (200 ms): 48000.2 frames/s, 9601/9601 frames I2S iguais ao ring, 0 underruns com escritor ativo. Os 5 mutantes falham o testbench.
 

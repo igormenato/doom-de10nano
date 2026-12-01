@@ -1,20 +1,22 @@
-ID=d00df801 CTRL=00000009 FB=3f000000
+ID=d00df802 CTRL=00000009 FB=3f000000
 frame compare: 307200 pixels, 0 mismatches
 FRAMES=4 UNDERFLOW=0 WORDS=230912 STALLS=3113 STATUS=00010019
 i2c: starts=41 writes=41 reg41=10 regD6=c0 regAF=06 reg15=20
 host i2c read reg 0x42 -> 00000070 (expect data 0x70, nack 0)
 host i2c write reg 0x10=0x5A -> model reg 5a, status 00000070
 buffer switch compare: 307200 pixels, 0 mismatches
+pal8 CTRL=00000019 FB=3f300000
+pal8 compare: 307200 pixels, 0 mismatches  WORDS=499712 (expect 19200/frame)
 CTRL=0000000b SCRATCH test: 12345678
 UNDERFLOW final=0
 A_ID=a0d10001
 A_CTRL=00000001 A_BASE=3f380000 A_SIZE=00004000 A_WPTR=00003ff8
-t= 50 ms RPTR= 9856 PLAYED=2401 UNDERRUN=0 LEVEL=31
+t= 50 ms RPTR= 9856 PLAYED=2400 UNDERRUN=0 LEVEL=32
 t=100 ms RPTR= 3072 PLAYED=4801 UNDERRUN=0 LEVEL=31
-t=150 ms RPTR=12672 PLAYED=7202 UNDERRUN=0 LEVEL=31
+t=150 ms RPTR=12672 PLAYED=7201 UNDERRUN=0 LEVEL=31
 t=200 ms RPTR= 5888 PLAYED=9602 UNDERRUN=0 LEVEL=31
 played 9602 frames in 0.2000 s -> 48000.2 frames/s
-i2s: 15156 frames received, first data at 5555 (idx 0), 9601 ok, 0 bad
+i2s: 16757 frames received, first data at 7157 (idx 0), 9600 ok, 0 bad
 after writer stop: RPTR=5880 WPTR=5880 UNDERRUN=1604 (expect >0) PLAYED=13758
 disabled: RPTR=0 (expect 0)
 ADV model: 01..03=00 18 00 0A=00 0B=0e 0C=04 0D=10 14=02 15=20 07..09=01 22 0a

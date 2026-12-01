@@ -223,6 +223,43 @@ int main(int argc, char** argv) {
     }
   }
   printf("buffer switch compare: %llu pixels, %llu mismatches\n", (unsigned long long)checked, (unsigned long long)mism);
+
+  // pal8: 8bpp frame at BASE+3MiB, identity-ish LUT, CTRL.pal8=1
+  static uint32_t pal_exp[256];
+  for (int i = 0; i < 256; i++) {
+    uint32_t rgb = ((i * 3) & 255) << 16 | ((i * 5) & 255) << 8 | ((i * 7) & 255);
+    pal_exp[i] = rgb;
+    axi_write(0x40, ((uint32_t)i << 24) | rgb);
+  }
+  const uint32_t P8 = 0x300000;
+  for (int y = 0; y < 480; y++)
+    for (int x = 0; x < 640; x++) {
+      uint8_t idx = (uint8_t)((x * 3 + y * 5) & 255);
+      uint32_t a = (P8 + y * 640 + x) >> 2;
+      int sh = ((P8 + y * 640 + x) & 3) * 8;
+      mem[a] = (mem[a] & ~(0xFFu << sh)) | ((uint32_t)idx << sh);
+    }
+  axi_write(0x08, BASE + P8);
+  axi_write(0x04, 0x19);   // dma_en | auto_reinit | pal8
+  printf("pal8 CTRL=%08x FB=%08x\n", axi_read(0x04), axi_read(0x08));
+  frames_seen = 0; prev_vs = true; capx = capy = 0; mism = checked = 0;
+  while (frames_seen < 3) {
+    tick();
+    bool vs = t->vid_vs; if (prev_vs && !vs) frames_seen++; prev_vs = vs;
+    if (frames_seen == 2 && t->vid_de) {
+      uint32_t ba = P8 + capy * 640 + capx;
+      uint8_t idx = (mem[ba >> 2] >> ((ba & 3) * 8)) & 0xFF;
+      uint32_t exp = pal_exp[idx];
+      checked++; if (t->vid_rgb != exp) {
+        if (mism < 5) printf("pal8 mismatch @%d,%d idx %u got %06x exp %06x\n", capx, capy, idx, t->vid_rgb, exp);
+        mism++;
+      }
+      if (++capx == 640) { capx = 0; capy++; }
+    }
+  }
+  printf("pal8 compare: %llu pixels, %llu mismatches  WORDS=%u (expect 19200/frame)\n",
+         (unsigned long long)checked, (unsigned long long)mism, axi_read(0x1C));
+
   // test pattern mode
   axi_write(0x04, 0x0B);
   for (int i = 0; i < 1000; i++) tick();

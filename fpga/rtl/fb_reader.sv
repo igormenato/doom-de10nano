@@ -1,23 +1,29 @@
 // Framebuffer scanout: Avalon-MM burst reader (f2sdram, 128-bit) -> FIFO ->
-// XRGB8888 pixels in step with video_timing. Single clock (pixel clock).
+// pixels in step with video_timing. Single clock (pixel clock).
+//
+// pal8=0: XRGB8888, 4 px / 128-bit word, 76800 words/frame.
+// pal8=1: 8-bit indices, 16 px / word, 19200 words/frame; pix_rgb = palette[idx].
 //
 // Per frame: at vblank_start the reader waits for in-flight reads to drain,
-// flushes the FIFO, latches fb_base and fetches the whole frame (WORDS words)
-// in BURST-word bursts, keeping the FIFO from overflowing.
+// flushes the FIFO, latches fb_base and fetches the whole frame in BURST-word
+// bursts, keeping the FIFO from overflowing.
 module fb_reader #(
   parameter int AW_FIFO = 9,                 // 512 x 128 bit
-  parameter int BURST   = 32,                // words per burst (512 bytes)
-  parameter int WORDS   = 640*480/4          // 128-bit words per frame
+  parameter int BURST   = 32                 // words per burst (512 bytes)
 )(
   input  logic         clk,
   input  logic         rst,
   input  logic         enable,
+  input  logic         pal8,                 // 1 = 8bpp + palette
+  input  logic         pal_wr,
+  input  logic [7:0]   pal_idx,
+  input  logic [23:0]  pal_rgb,
   input  logic [31:0]  fb_base,              // byte address, 16-byte aligned
   input  logic         vblank_start,
   // pixel side (from video_timing)
   input  logic         de,
-  input  logic [1:0]   x_lsb,                // x[1:0]
-  output logic [23:0]  pix_rgb,              // valid 1 cycle after de/x_lsb
+  input  logic [3:0]   x_nibble,             // x[3:0]
+  output logic [23:0]  pix_rgb,              // valid 1 cycle after de
   output logic         pix_ok,               // 0 = FIFO underflow for this pixel
   // Avalon-MM master
   output logic [27:0]  avm_address,          // 128-bit word address
@@ -73,7 +79,7 @@ module fb_reader #(
                  armed     <= 1'b1;
                end
         FETCH: if (!avm_read && !flush) begin
-                 if (req_words >= WORDS) st <= IDLE;
+                 if (req_words >= (pal8 ? 17'd19200 : 17'd76800)) st <= IDLE;
                  else if (room) begin
                    avm_read    <= 1'b1;
                    avm_address <= base_w + req_words;
@@ -96,30 +102,31 @@ module fb_reader #(
     .wr(avm_readdatavalid), .wdata(avm_readdata),
     .rd(pop), .dout(fifo_dout), .valid(fifo_valid), .level(fifo_level));
 
-  // Pixel side: grab one word per 4 pixels at x%4==0.
+  logic [23:0] pal [0:255];
+  always_ff @(posedge clk) if (pal_wr) pal[pal_idx] <= pal_rgb;
+
+  // Pixel side: one word every 4 px (XRGB) or 16 px (pal8).
   logic [127:0] cur;
   logic         cur_ok;
-  logic [1:0]   x1;
-  assign pop = de && (x_lsb == 2'd0) && fifo_valid;
+  logic [3:0]   x1;
+  wire          word_start = pal8 ? (x_nibble == 4'd0) : (x_nibble[1:0] == 2'd0);
+  assign pop = de && word_start && fifo_valid;
 
   always_ff @(posedge clk) begin
     if (rst) begin
       cur_ok <= 1'b0; underflow_cnt <= '0;
-    end else if (de && x_lsb == 2'd0) begin
+    end else if (de && word_start) begin
       cur    <= fifo_dout;
       cur_ok <= fifo_valid;
       if (!fifo_valid && enable && armed) underflow_cnt <= underflow_cnt + 1'b1;
     end
-    x1 <= x_lsb;
+    x1 <= x_nibble;
   end
 
+  wire [7:0] idx8 = cur[8*x1 +: 8];
   always_comb begin
-    case (x1)
-      2'd0: pix_rgb = cur[23:0];
-      2'd1: pix_rgb = cur[55:32];
-      2'd2: pix_rgb = cur[87:64];
-      default: pix_rgb = cur[119:96];
-    endcase
+    if (pal8) pix_rgb = pal[idx8];
+    else      pix_rgb = cur[32*x1[1:0] +: 24];
   end
   assign pix_ok = cur_ok;
 

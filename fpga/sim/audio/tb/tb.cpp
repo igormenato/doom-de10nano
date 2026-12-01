@@ -141,7 +141,9 @@ int main(int argc, char** argv) {
     // input audio
     std::vector<uint32_t> in;
     { FILE* f = fopen("out/input.raw", "rb"); int16_t s[2];
-      while (fread(s, 2, 2, f) == 2) in.push_back((uint16_t)s[0] | ((uint32_t)(uint16_t)s[1] << 16)); fclose(f); }
+      while (fread(s, 2, 2, f) == 2)
+        in.push_back((uint16_t)s[0] | ((uint32_t)(uint16_t)s[1] << 16));
+      fclose(f); }
     const size_t N = in.size() & ~(size_t)1;
 
     top->rst_bus = 1; top->rst_audio = 1; top->eval();
@@ -180,8 +182,11 @@ int main(int argc, char** argv) {
 
     // ---------------- checks ----------------
     FILE* f = fopen("out/recovered.raw", "wb");
-    for (auto& fr : rx) fwrite(&fr, 2, 2, f); fclose(f);
-    f = fopen("out/rx_times_fs.txt", "w"); for (auto& fr : rx) fprintf(f, "%lld\n", (long long)fr.t); fclose(f);
+    for (auto& fr : rx) fwrite(&fr, 2, 2, f);
+    fclose(f);
+    f = fopen("out/rx_times_fs.txt", "w");
+    for (auto& fr : rx) fprintf(f, "%lld\n", (long long)fr.t);
+    fclose(f);
 
     size_t s0 = 0; while (s0 < rx.size() && rx[s0].l == 0 && rx[s0].r == 0) s0++;
     size_t i = 0, mismatch = 0, first_mm = 0, sil_mid = 0, sil_mid_runs = 0, sil_tail = 0, sil_mid_before_check = 0;

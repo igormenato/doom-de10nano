@@ -3,10 +3,12 @@
 // Single clock domain (pixel clock).
 //
 // Register map (lw bridge, base 0xFF200000):
-//  0x00 ID        RO  0xD00DF801
+//  0x00 ID        RO  0xD00DF802
 //  0x04 CTRL      RW  [0] dma_en (reset 1)  [1] test pattern (reset 0)
 //                     [2] W1: re-run ADV7513 init  [3] auto re-init every ~2 s (reset 1)
-//  0x08 FB_BASE   RW  byte address of the XRGB8888 frame (reset 0x3F000000)
+//                     [4] pal8: 8bpp framebuffer + palette (reset 0 = XRGB8888)
+//  0x08 FB_BASE   RW  byte address of the frame (reset 0x3F000000)
+//  0x40 PALETTE   W   [31:24] index  [23:0] RGB  (one colour per write)
 //  0x0C STATUS    RO  [0] i2c init done [1] init NACK [2] HDMI_TX_INT pin
 //                     [3] reader busy [4] fifo valid [31:16] init passes
 //  0x10 FRAMES    RO  frame counter (vblank starts)
@@ -52,7 +54,9 @@ module video_core #(parameter int I2C_QDIV = 64, parameter int REINIT_CYCLES = 5
   output logic [7:0]   leds
 );
   // ---------------- registers ----------------
-  logic        dma_en, test_pat, auto_reinit, reinit_pulse, i2c_go, i2c_rw;
+  logic        dma_en, test_pat, auto_reinit, pal8, pal_wr, reinit_pulse, i2c_go, i2c_rw;
+  logic [7:0]  pal_idx;
+  logic [23:0] pal_col;
   logic [7:0]  i2c_reg, i2c_wdata, i2c_rdata;
   logic        i2c_busy, i2c_nack, init_done, init_nack;
   logic [15:0] init_passes;
@@ -77,20 +81,21 @@ module video_core #(parameter int I2C_QDIV = 64, parameter int REINIT_CYCLES = 5
   assign awready = !w_active && !bvalid;
   assign wready  = w_active;
   always_ff @(posedge clk) begin
-    reinit_pulse <= 1'b0; i2c_go <= 1'b0;
+    reinit_pulse <= 1'b0; i2c_go <= 1'b0; pal_wr <= 1'b0;
     if (rst) begin
       w_active <= 1'b0; bvalid <= 1'b0; bresp <= 2'b00;
-      dma_en <= 1'b1; test_pat <= 1'b0; auto_reinit <= 1'b1;
+      dma_en <= 1'b1; test_pat <= 1'b0; auto_reinit <= 1'b1; pal8 <= 1'b0;
       fb_base <= 32'h3F00_0000; scratch <= '0;
     end else begin
       if (awvalid && awready) begin w_active <= 1'b1; w_idx <= awaddr[8:2]; bid <= awid; end
       if (wvalid && wready) begin
         if (wlast) begin w_active <= 1'b0; bvalid <= 1'b1; end
         if (wstrb != 4'b0) case (w_idx)
-          7'h01: begin dma_en <= wdata[0]; test_pat <= wdata[1]; reinit_pulse <= wdata[2]; auto_reinit <= wdata[3]; end
+          7'h01: begin dma_en <= wdata[0]; test_pat <= wdata[1]; reinit_pulse <= wdata[2]; auto_reinit <= wdata[3]; pal8 <= wdata[4]; end
           7'h02: fb_base <= {wdata[31:4], 4'b0};
           7'h06: begin i2c_wdata <= wdata[7:0]; i2c_reg <= wdata[15:8]; i2c_rw <= wdata[16]; i2c_go <= 1'b1; end
           7'h0B: scratch <= wdata;
+          7'h10: begin pal_wr <= 1'b1; pal_idx <= wdata[31:24]; pal_col <= wdata[23:0]; end
           default: ;
         endcase
       end
@@ -106,8 +111,8 @@ module video_core #(parameter int I2C_QDIV = 64, parameter int REINIT_CYCLES = 5
   assign rresp = 2'b00;
   always_comb begin
     case (r_idx)
-      7'h00: reg_q = 32'hD00D_F801;
-      7'h01: reg_q = {28'b0, auto_reinit, 1'b0, test_pat, dma_en};
+      7'h00: reg_q = 32'hD00D_F802;
+      7'h01: reg_q = {27'b0, pal8, auto_reinit, 1'b0, test_pat, dma_en};
       7'h02: reg_q = fb_base;
       7'h03: reg_q = {init_passes, 11'b0, fifo_valid_unused, rd_busy, hdmi_int, init_nack, init_done};
       7'h04: reg_q = frames;
@@ -178,8 +183,9 @@ module video_core #(parameter int I2C_QDIV = 64, parameter int REINIT_CYCLES = 5
 
   logic [23:0] pix_rgb; logic pix_ok;
   fb_reader rdr (
-    .clk, .rst, .enable(dma_en), .fb_base, .vblank_start,
-    .de, .x_lsb(x[1:0]), .pix_rgb, .pix_ok,
+    .clk, .rst, .enable(dma_en), .pal8, .pal_wr, .pal_idx, .pal_rgb(pal_col),
+    .fb_base, .vblank_start,
+    .de, .x_nibble(x[3:0]), .pix_rgb, .pix_ok,
     .avm_address, .avm_burstcount, .avm_read, .avm_waitrequest, .avm_readdata, .avm_readdatavalid,
     .underflow_cnt(underflow), .words_cnt(words), .stall_cnt(stalls), .fifo_level, .busy(rd_busy));
   assign fifo_valid_unused = (fifo_level != 0);
