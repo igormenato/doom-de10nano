@@ -1,61 +1,50 @@
----
-title: "Escopo do Projeto Final: Doom no DE10-Nano com pipeline de vídeo e áudio HDMI em FPGA"
-author: "Igor Fortes Oliveira Lobo"
----
+# Escopo — Doom no DE10-Nano
 
-# Objetivo
+Igor Fortes Oliveira Lobo.
 
-Executar o crispy-doom (com os assets livres do Freedoom) no processador ARM Cortex-A9 do Cyclone V SoC da placa DE10-Nano, com vídeo e áudio saindo pela interface HDMI através de hardware próprio implementado na lógica programável, e com uma trilha sonora customizada substituindo a música original do jogo.
+## Objetivo
 
-# Escopo incluído
+Rodar crispy-doom com os assets livres do Freedoom no Cortex-A9 do Cyclone V
+SoC (DE10-Nano), com vídeo e áudio HDMI gerados na FPGA e trilha própria no
+lugar da música original.
 
-## 1. Hardware (FPGA, Verilog/SystemVerilog)
+## Incluído
 
-- Integração do HPS via átomos Cyclone V (pontes f2sdram e lightweight HPS-to-FPGA), sem Platform Designer.
-- Pipeline de vídeo: PLL de pixel, gerador de timing 640x480 a 60 Hz, leitor de framebuffer na DDR e interface paralela com o transmissor HDMI ADV7513.
-- Pipeline de áudio: leitor de ring buffer na DDR, travessia de domínio de clock (FIFO assíncrona), serializador I2S de 48 kHz e 16 bits, e PLL de áudio.
-- Registradores de controle e status (ponteiros, nível e contador de underrun).
+**FPGA (SystemVerilog, sem Platform Designer)**
 
-## 2. Software (Linux embarcado no HPS)
+- Átomos Cyclone V: pontes f2sdram e lightweight HPS-to-FPGA.
+- Vídeo: PLL de pixel, timing 640×480@60, leitor de framebuffer na DDR, ADV7513.
+- Áudio: ring na DDR, FIFO assíncrona, I2S 48 kHz/16 bit, PLL de áudio.
+- Registradores de controle na ponte LW.
 
-- Device tree com framebuffer reservado na DDR.
-- Driver simples de áudio integrado ao ALSA.
-- Inicialização do ADV7513 via I2C.
-- crispy-doom compilado para ARM, com shim de vídeo direto na FPGA e patch de `R_DrawColumn`/`R_DrawSpan` de saída idêntica.
+**Software no HPS**
 
-## 3. Conteúdo
+- Device tree com DDR reservada para o framebuffer.
+- Driver ALSA (`snd-de10-hdmi`).
+- Init do ADV7513 por I2C (na FPGA).
+- crispy-doom para ARM, shim de vídeo na FPGA, patch de `R_DrawColumn`/`R_DrawSpan`
+  com saída idêntica ao vanilla.
 
-- Trilha sonora customizada via music pack do crispy (substituição por SHA1 dos lumps).
+**Conteúdo**
 
-## 4. Verificação
+- Music pack do crispy (substituição por SHA1 dos lumps).
 
-- Simulação Verilator do vídeo (comparação pixel a pixel) e do áudio (transferência bit a bit, frequências de clock, underrun e mutantes).
-- Testes na placa: timedemo, captura do HDMI e checagem do ring ALSA/I2S.
+**Verificação**
 
-# Fora do escopo
+- Verilator: vídeo pixel a pixel, áudio bit a bit (underrun e mutantes).
+- Placa: timedemo, captura HDMI, ring ALSA/I2S.
+
+## Fora
 
 - Aceleração gráfica em hardware.
-- Resolução além de 640x480.
-- Qualquer hardware adicional além da placa DE10-Nano.
+- Resolução além de 640×480.
+- Hardware além da DE10-Nano.
+- Desktop Linux, VNC/RDP ou streaming remoto do jogo. O HDMI da FPGA é a tela.
 
-# Entregáveis
+## Entregáveis
 
-- Bitstream e código-fonte do RTL.
+- RTL e bitstream.
 - Imagem e configuração do Linux.
-- Testbenches com resultados.
+- Testbenches.
 - Demonstração ao vivo.
-- Relatório final.
-
-# Riscos principais
-
-- Sincronia entre o clock do ALSA e o do FPGA (drift do áudio).
-- Configuração da ponte f2sdram durante o boot.
-- Fechamento de timing no Quartus.
-
-# Etapas
-
-1. Pipeline de áudio em simulação — feito.
-2. Pipeline de vídeo em simulação — feito.
-3. Integração no Quartus e testes na placa — feito.
-4. Linux, driver de áudio e execução do jogo — feito.
-5. Testes finais e relatório — feito.
+- Relatório.

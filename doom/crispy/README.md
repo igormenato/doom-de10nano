@@ -1,6 +1,6 @@
-# crispy-doom otimizado (7.0)
+# crispy-doom 7.0 (otimizado)
 
-Base: crispy-doom 7.0, o mesmo do Debian trixie. Compila **na placa** (~10 min):
+O mesmo crispy do Debian trixie, compilado **na placa** (~10 min):
 
 ```
 apt-get install -y build-essential autoconf automake pkgconf libsdl2-dev libsdl2-mixer-dev libsdl2-net-dev libsamplerate0-dev libpng-dev python3

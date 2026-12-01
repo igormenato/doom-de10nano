@@ -1,4 +1,4 @@
-# trilha (fora do git, direitos autorais)
+# Trilha (fora do git, direitos autorais)
 
 "mega funk xhakinha pagando de máquina" (mc luana sp, mc mn, mc j9, xhakinha; dj mattos sc, petroski), 2:40.
 

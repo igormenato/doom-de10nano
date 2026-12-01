@@ -1,8 +1,9 @@
 # Imagem microSD (Debian 13 trixie armhf)
 
-U-Boot + kernel 6.12.120-de10 + rootfs Debian 13. Compilada com gcc-arm-linux-gnueabihf 14, debootstrap e qemu-arm.
+U-Boot + kernel 6.12.120-de10 + rootfs Debian 13. Toolchain:
+gcc-arm-linux-gnueabihf 14, debootstrap, qemu-arm.
 
-## gravar
+## Gravar
 
 ```
 xzcat artifacts/de10-nano-trixie.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
@@ -10,45 +11,50 @@ xzcat artifacts/de10-nano-trixie.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync s
 
 Para crescer o rootfs no cartão: `growpart /dev/mmcblk0 2 && resize2fs /dev/mmcblk0p2`.
 
-## layout (MBR, disk id `0xde10d00e`)
+Login: `root` / `doom` e `igor` / `doom` (sudo, audio, video, input). Troque no
+primeiro acesso. SSH com senha na RJ45 (`eth0` DHCP). Hostname `de10-nano`,
+TZ America/Sao_Paulo, getty em ttyS0 @115200. O micro-USB OTG é o DualShock 3.
+
+## Layout (MBR, disk id `0xde10d00e`)
 
 | part | início | tamanho | tipo | conteúdo |
 |---|---|---|---|---|
-| p3 | 1 MiB | 4 MiB | 0xA2 raw | `u-boot-with-spl.sfp` (4 cópias do SPL em 0, `u-boot.img` em +256 KiB) |
-| p1 | 5 MiB | 256 MiB | 0x0C FAT32, bootable, label BOOT | zImage, dtbs, `boot.scr`, `boot.cmd`, `soc_system.rbf` |
-| p2 | 261 MiB | ~3.2 GiB | 0x83 ext4, label rootfs | Debian 13 |
+| p3 | 1 MiB | 4 MiB | 0xA2 raw | SPL (4 cópias) + `u-boot.img` em +256 KiB |
+| p1 | 5 MiB | 256 MiB | FAT32, bootable, BOOT | zImage, dtbs, `boot.scr`, `soc_system.rbf` |
+| p2 | 261 MiB | ~3.2 GiB | ext4, rootfs | Debian 13 |
 
-O env do U-Boot (`CONFIG_ENV_OFFSET=0x4400`, 8 KiB) fica no vão antes de 1 MiB.
+Env do U-Boot (`CONFIG_ENV_OFFSET=0x4400`) fica no vão antes de 1 MiB.
 
-## versões
+## Boot
 
-- **U-Boot:** altera-opensource/u-boot-socfpga, branch `socfpga_v2025.07`, commit `35abb4f1` (tag `QPDS25.1STD_REL_GSRD_PR`). Config: `socfpga_de10_nano_defconfig` + `uboot/uboot-de10.fragment` + `uboot/uboot-0001-sdram_soc32-gcc14-implicit-decl.patch`. Config completa em `uboot/uboot.config`.
-  - O fragmento liga `CONFIG_WDT` (sem isso o SPL não compila) e o boot MMC raw pela partição 0xA2, setor 0x200 (o commit da Altera só aplicou isso no `socfpga_cyclone5_defconfig`).
-  - O patch protege a chamada a `hw_watchdog_init()`, que o GCC 14 recusa como declaração implícita.
-- **Kernel:** mainline **6.12.120** LTS. Release `6.12.120-de10`. Config: `socfpga_defconfig` + `kernel/kernel-de10.fragment`. Completa em `kernel/kernel.config`.
-  - simpledrm com emulação fbdev (`/dev/fb0`), FPGA manager e bridges, dwc2 dual-role, USB HID (`HID_SONY` + `SONY_FF`, `INPUT_UINPUT`), stmmac/dwmac-socfpga, i2c-dev, DEVMEM (`STRICT_DEVMEM` off).
-- **DTB:** `dts/socfpga_cyclone5_de10_nano.dts` inclui o dts mainline do DE0-Nano-SoC (HPS idêntico), reserva 16 MiB em `0x3F000000` e declara `fpga-video@ff200000` (`compatible = "de10,fpga-video"`). Mainline não tem dts do DE10.
-- **Rootfs:** Debian 13 armhf via debootstrap (`--foreign --variant=minbase`) + segundo estágio no chroot com qemu-arm. `devmem2` não existe no trixie: `/usr/local/bin/devmem2` é um shim para `busybox devmem`.
-- **Toolchain:** gcc-arm-linux-gnueabihf 14 (Debian 13).
+BootROM → SPL na partição A2 → `u-boot.img` → `boot.scr` em p1 → zImage + dtb →
+`bootz` com `root=/dev/mmcblk0p2`. Consoles: tty1 (HDMI) e ttyS0.
 
-## credenciais (temporárias, troque no primeiro login)
+`boot/boot.cmd` carrega o RBF e libera f2sdram. `setenv nofpga 1; boot` pula a FPGA.
 
-- `root` / `doom`
-- `igor` / `doom` (sudo, audio, video, input, dialout, plugdev)
+`assemble-image.sh` gera `boot.scr` a partir de `boot.cmd` e copia
+`artifacts/soc_system.rbf` para o FAT se existir. `configure-rootfs.sh` faz
+`apt-get full-upgrade`, instala ALSA/tools/`fpga-quiesce` e o doom quando
+`artifacts/doomfb-fpga.so` existir.
 
-SSH com senha e root login em `/etc/ssh/sshd_config.d/10-de10.conf` (RJ45, `eth0` DHCP). Host keys geradas no primeiro boot por `regen-ssh-hostkeys.service`. Hostname `de10-nano`, TZ America/Sao_Paulo, getty serial em ttyS0 @115200. O micro-USB OTG é o DualShock 3.
+## Versões
 
-## boot
+- **U-Boot:** altera-opensource/u-boot-socfpga, branch `socfpga_v2025.07`,
+  commit `35abb4f1`. `socfpga_de10_nano_defconfig` + `uboot/uboot-de10.fragment`
+  + patch GCC 14 (`hw_watchdog_init`). Config fechada: `uboot/uboot.config`.
+  O fragmento liga `CONFIG_WDT` e o boot MMC raw pela partição 0xA2.
+- **Kernel:** mainline 6.12.120 LTS (`6.12.120-de10`). `socfpga_defconfig` +
+  `kernel/kernel-de10.fragment`. Completa: `kernel/kernel.config`. simpledrm,
+  FPGA manager, dwc2 dual-role, `HID_SONY`/`SONY_FF`/`INPUT_UINPUT`, DEVMEM.
+- **DTB:** `dts/socfpga_cyclone5_de10_nano.dts` (mainline não tem DE10; HPS
+  idêntico ao DE0-Nano-SoC). Reserva 16 MiB em `0x3F000000` e declara
+  `fpga-video@ff200000`.
+- **Rootfs:** debootstrap trixie armhf `--variant=minbase`. `devmem2` no
+  trixie não existe: `/usr/local/bin/devmem2` chama `busybox devmem`.
 
-BootROM → SPL na partição A2 → `u-boot.img` (A2 + 0x200 setores) → `boot.scr` em p1 → zImage + dtb do DE10 → `bootz` com `root=/dev/mmcblk0p2`.
+## Reconstruir
 
-`boot/boot.cmd` carrega `soc_system.rbf`, habilita as pontes e libera f2sdram (`fpgaportrst=0x3fff`). `setenv nofpga 1; boot` pula a FPGA. Consoles: tty1 (HDMI) e ttyS0.
-
-`assemble-image.sh` gera `boot.scr` a partir de `boot/boot.cmd` e copia `artifacts/soc_system.rbf` para o FAT se o arquivo existir. `configure-rootfs.sh` faz `apt-get full-upgrade` (trixie-updates + security), instala `asound.conf`, o driver ALSA, ferramentas, o `fpga-quiesce` e o doom (`install-doom-funk.sh`) quando `artifacts/doomfb-fpga.so` existir.
-
-## reconstruir
-
-A partir deste diretório (`sdimage/`):
+A partir de `sdimage/`:
 
 ```
 sudo apt install gcc-arm-linux-gnueabihf qemu-user-static debootstrap fdisk dosfstools e2fsprogs mtools bison flex bc libssl-dev libgnutls28-dev u-boot-tools device-tree-compiler python3-pyelftools swig
@@ -71,4 +77,7 @@ sudo chroot rootfs /debootstrap/debootstrap --second-stage
 cd .. && sudo ./configure-rootfs.sh work/rootfs work/linux-6.12.120 && sudo ./assemble-image.sh
 ```
 
-`assemble-image.sh` monta os filesystems em arquivos (`mkfs.vfat` + `mcopy`, `mkfs.ext4 -d`) e dá `dd` no `.img`. Não usa loop devices. Saída: `images/de10-nano-trixie.img` e `.xz`.
+`assemble-image.sh` monta os filesystems em arquivos (`mkfs.vfat` + `mcopy`,
+`mkfs.ext4 -d`) e dá `dd` no `.img`. Sem loop device. Saída:
+`images/de10-nano-trixie.img` e `.xz`. Reusar um `work/rootfs` velho e só
+rodar `assemble-image.sh` não atualiza pacotes.

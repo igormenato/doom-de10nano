@@ -1,10 +1,11 @@
 # artifacts
 
-Binários, ignorados pelo git. `BOARD=root@<ip> ./fetch-artifacts.sh` copia da placa na LAN / de `~`, ou reconstrua:
+Binários, ignorados pelo git. `BOARD=root@<ip> ./fetch-artifacts.sh` copia da
+placa na LAN ou de `~`. Reconstruir:
 
 | arquivo | origem | reconstruir |
 |---|---|---|
-| `soc_system.rbf` | `/boot` | `fpga/build.sh` (Quartus 25.1std Lite) |
+| `soc_system.rbf` | `/boot` | [fpga/README.md](../fpga/README.md) |
 | `de10-nano-trixie.img.xz` | `~/de10-nano-trixie.img.xz` | [sdimage/README.md](../sdimage/README.md) |
 | `u-boot-with-spl-autoboot.sfp` | `~/u-boot-with-spl-autoboot.sfp` | [sdimage/README.md](../sdimage/README.md) |
 | `crispy-doom-opt` | `/usr/local/games/crispy-doom-opt` | [doom/crispy/README.md](../doom/crispy/README.md) |
