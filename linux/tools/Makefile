@@ -10,7 +10,7 @@ fbtest: fbtest.c
 fpgagrab: fpgagrab.c ../de10.h
 	$(CC) $(CFLAGS) -o $@ fpgagrab.c
 audiotool: audiotool.c ../de10.h
-	$(CC) $(CFLAGS) -lm -o $@ audiotool.c
+	$(CC) $(CFLAGS) -o $@ audiotool.c -lm
 drmgrab: drmgrab.c
 	$(CC) $(CFLAGS) -o $@ $<
 

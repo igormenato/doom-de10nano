@@ -1,7 +1,7 @@
 # artifacts
 
-Binários, ignorados pelo git. `BOARD=root@<ip> ./fetch-artifacts.sh` copia da
-placa na LAN ou de `~`. Reconstruir:
+Binários. `./build.sh` gera a imagem SD. `soc_system.rbf` vai no git; o resto
+é local. `BOARD=root@<ip> ./fetch-artifacts.sh` copia da placa na LAN. Reconstruir:
 
 | arquivo | origem | reconstruir |
 |---|---|---|

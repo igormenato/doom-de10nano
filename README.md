@@ -29,9 +29,13 @@ Em jogo o HDMI fica em **60 fps** (hires 640×400). Timedemo `demo1`: **92.5 fps
 O Linux escreve quadros e PCM na DDR. A FPGA lê pela f2sdram e manda ao ADV7513.
 Mapa de memória e registradores: [docs/fpga-video.md](docs/fpga-video.md).
 
-## Gravar e jogar
+## Do clone ao cartão
+
+Podman ou Docker. Primeira vez ~20–40 min. O bitstream (`artifacts/soc_system.rbf`)
+vai no git; Quartus só se o RTL mudar.
 
 ```
+./build.sh
 xzcat artifacts/de10-nano-trixie.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
 ```
 

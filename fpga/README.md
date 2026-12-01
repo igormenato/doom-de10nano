@@ -13,7 +13,7 @@ PATH=<quartus-lite-25.1std>/quartus/bin:$PATH ./fpga/build.sh
 ```
 
 Summaries em `reports/`. Copie o `.built.rbf` para `artifacts/soc_system.rbf`
-(e `/boot` na placa) quando for o bitstream a gravar.
+(vai no git; `./build.sh` usa esse arquivo na imagem).
 
 ## Simulação
 

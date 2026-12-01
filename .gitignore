@@ -1,5 +1,8 @@
 artifacts/*
 !artifacts/README.md
+!artifacts/soc_system.rbf
+sdimage/work/
+sdimage/images/
 *.o
 *.ko
 *.mod
@@ -10,6 +13,7 @@ modules.order
 obj_dir/
 *.so
 *.rbf
+!artifacts/soc_system.rbf
 *.sof
 *.img
 *.img.xz

@@ -1,6 +1,7 @@
 # crispy-doom 7.0 (otimizado)
 
-O mesmo crispy do Debian trixie, compilado **na placa** (~10 min):
+O mesmo crispy do Debian trixie. `./build.sh` (Docker) gera
+`artifacts/crispy-doom-opt` no PC. Na placa (~10 min):
 
 ```
 apt-get install -y build-essential autoconf automake pkgconf libsdl2-dev libsdl2-mixer-dev libsdl2-net-dev libsamplerate0-dev libpng-dev python3

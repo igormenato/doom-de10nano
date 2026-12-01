@@ -54,7 +54,16 @@ BootROM → SPL na partição A2 → `u-boot.img` → `boot.scr` em p1 → zImag
 
 ## Reconstruir
 
-A partir de `sdimage/`:
+Na raiz do repo (Podman ou Docker):
+
+```
+./build.sh
+```
+
+Gera `artifacts/de10-nano-trixie.img.xz`. `FORCE=1 ./build.sh` refaz U-Boot,
+kernel e rootfs. Mirror do apt no build: `DEBIAN_MIRROR` / `DEBIAN_SECURITY`
+(default `ftp.de.debian.org`; a imagem selada volta a `deb.debian.org`).
+Sem container, como root, a receita abaixo.
 
 ```
 sudo apt install gcc-arm-linux-gnueabihf qemu-user-static debootstrap fdisk dosfstools e2fsprogs mtools bison flex bc libssl-dev libgnutls28-dev u-boot-tools device-tree-compiler python3-pyelftools swig

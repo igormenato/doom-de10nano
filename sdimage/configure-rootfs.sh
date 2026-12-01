@@ -22,21 +22,34 @@ cp "$REPO/linux/de10.h" "$ST/"
 cp "$REPO/linux/tools/"*.c "$REPO/linux/tools/Makefile" "$REPO/linux/tools/vidregs" "$ST/tools/"
 make -C "$ST/snd-de10-hdmi" KDIR="$K" CROSS_COMPILE=arm-linux-gnueabihf-
 install -D -m644 "$ST/snd-de10-hdmi/snd-de10-hdmi.ko" "$R/lib/modules/$KREL/updates/snd-de10-hdmi.ko"
-make -C "$ST/tools" CC="$CC" CFLAGS="-O2 -Wall -I$K/include/uapi" DESTDIR="$R" PREFIX=/usr/local install
-rm -f "$R/etc/apt/sources.list"
-cat > "$R/etc/apt/sources.list.d/debian.sources" <<'EOF'
+make -C "$ST/tools" CC="$CC" CFLAGS="-O2 -Wall -I$K/include/uapi -I$K/include" DESTDIR="$R" PREFIX=/usr/local install
+write_apt_sources() {
+  local mirror=$1 security=$2
+  local keyring=/usr/share/keyrings/debian-archive-keyring.gpg
+  if [ -e "$R/usr/share/keyrings/debian-archive-keyring.pgp" ]; then
+    keyring=/usr/share/keyrings/debian-archive-keyring.pgp
+  fi
+  rm -f "$R/etc/apt/sources.list"
+  mkdir -p "$R/etc/apt/sources.list.d"
+  cat > "$R/etc/apt/sources.list.d/debian.sources" <<EOF
 Types: deb
-URIs: http://deb.debian.org/debian
+URIs: ${mirror}
 Suites: trixie trixie-updates
 Components: main contrib non-free-firmware
-Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+Signed-By: ${keyring}
 
 Types: deb
-URIs: http://deb.debian.org/debian-security
+URIs: ${security}
 Suites: trixie-security
 Components: main contrib non-free-firmware
-Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+Signed-By: ${keyring}
 EOF
+}
+# Mirror during the chroot apt (deb.debian.org/Fastly 403s from some CNI).
+# Official URIs go back in before the image is sealed.
+BUILD_MIRROR=${DEBIAN_MIRROR:-http://deb.debian.org/debian}
+BUILD_SECURITY=${DEBIAN_SECURITY:-http://deb.debian.org/debian-security}
+write_apt_sources "$BUILD_MIRROR" "$BUILD_SECURITY"
 echo de10-nano > "$R/etc/hostname"
 printf '127.0.0.1\tlocalhost\n127.0.1.1\tde10-nano\n::1\tlocalhost ip6-localhost ip6-loopback\n' > "$R/etc/hosts"
 cat > "$R/etc/fstab" <<'EOF'
@@ -94,10 +107,17 @@ if [ -f "$DOOMST/doomfb-fpga.so" ]; then
 else
   echo "aviso: sem artifacts/doomfb-fpga.so; imagem sem doom-funk"
 fi
-for m in proc sys dev dev/pts; do mount --bind /$m "$R/$m"; done
-trap 'for m in dev/pts dev sys proc; do umount -l "$R/$m"; done' EXIT
+# Rootless Podman: /sys bind falha; rbind funciona. binfmt no chroot é
+# instável — o qemu-arm-static copiado no rootfs interpreta o armhf.
+mkdir -p "$R/proc" "$R/sys" "$R/dev/pts"
+mount -t proc proc "$R/proc"
+mount --rbind /sys "$R/sys" 2>/dev/null && mount --make-rslave "$R/sys" 2>/dev/null || true
+mount --bind /dev "$R/dev"
+mount --bind /dev/pts "$R/dev/pts" 2>/dev/null || true
+trap 'for m in dev/pts dev sys proc; do umount -l "$R/$m" 2>/dev/null || true; done' EXIT
+[ -x "$R/usr/bin/qemu-arm-static" ] || cp /usr/bin/qemu-arm-static "$R/usr/bin/qemu-arm-static"
 cp /etc/resolv.conf "$R/etc/resolv.conf"
-chroot "$R" /bin/bash -ec "
+chroot "$R" /usr/bin/qemu-arm-static /bin/bash -ec "
 export DEBIAN_FRONTEND=noninteractive LC_ALL=C
 apt-get update -q >/dev/null
 apt-get -y -q full-upgrade >/dev/null
@@ -116,5 +136,7 @@ fi
 rm -f /etc/ssh/ssh_host_*
 apt-get clean; rm -rf /var/lib/apt/lists/*
 "
+rm -f "$R/usr/bin/qemu-arm-static"
+write_apt_sources http://deb.debian.org/debian http://deb.debian.org/debian-security
 : > "$R/etc/resolv.conf"
 echo "configured rootfs for $KREL"

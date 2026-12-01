@@ -31,8 +31,9 @@ dd if=$W/p1.vfat of=$IMG bs=1M seek=$FAT_START conv=notrunc status=none
 dd if=$W/p2.ext4 of=$IMG bs=1M seek=$EXT_START conv=notrunc status=none
 dd if=$U/u-boot-with-spl.sfp of=$IMG bs=1M seek=$A2_START conv=notrunc status=none
 rm -f $W/p1.vfat $W/p2.ext4
-chown $SUDO_UID:$SUDO_GID $IMG
 xz -T0 -6 -k $IMG
-chown $SUDO_UID:$SUDO_GID $IMG.xz
+if [ -n "${SUDO_UID:-}" ]; then
+  chown "$SUDO_UID:$SUDO_GID" $IMG $IMG.xz
+fi
 sha256sum $IMG $IMG.xz > $O/SHA256SUMS
 cat $O/SHA256SUMS
