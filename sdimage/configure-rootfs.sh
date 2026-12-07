@@ -13,7 +13,10 @@ install -D -m644 "$REPO/linux/conf/modules-load.d/de10-hdmi.conf" "$R/etc/module
 rm -f "$R/etc/modules-load.d/g_ether.conf" "$R/etc/modprobe.d/g_ether.conf"
 install -D -m755 "$REPO/linux/scripts/fpga-quiesce" "$R/usr/lib/systemd/system-shutdown/fpga-quiesce"
 mkdir -p "$R/usr/local/bin"
-install -m755 "$REPO/linux/scripts/verify-board.sh" "$REPO/linux/scripts/de10-usb-mode" "$R/usr/local/bin/"
+install -m755 "$REPO/linux/scripts/verify-board.sh" "$REPO/linux/scripts/de10-usb-mode" \
+  "$REPO/linux/scripts/devmem2" "$R/usr/local/bin/"
+install -D -m644 "$REPO/linux/conf/systemd/regen-ssh-hostkeys.service" \
+  "$R/etc/systemd/system/regen-ssh-hostkeys.service"
 ST=$HERE/work/board-build
 rm -rf "$ST"
 mkdir -p "$ST/snd-de10-hdmi" "$ST/tools"
@@ -74,27 +77,6 @@ cat > "$R/etc/ssh/sshd_config.d/10-de10.conf" <<'EOF'
 PasswordAuthentication yes
 PermitRootLogin yes
 EOF
-# regenerate ssh host keys on first boot (so every card gets unique keys)
-cat > "$R/etc/systemd/system/regen-ssh-hostkeys.service" <<'EOF'
-[Unit]
-Description=Generate SSH host keys on first boot
-Before=ssh.service
-ConditionPathExists=!/etc/ssh/ssh_host_ed25519_key
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/ssh-keygen -A
-[Install]
-WantedBy=multi-user.target
-EOF
-# devmem2 is not packaged in trixie; busybox provides 'devmem'
-cat > "$R/usr/local/bin/devmem2" <<'EOF'
-#!/bin/sh
-# compat shim: devmem2 ADDR [b|h|w [VALUE]] -> busybox devmem ADDR [8|16|32 [VALUE]]
-a=$1; t=${2:-w}; v=$3
-case $t in b) w=8;; h) w=16;; *) w=32;; esac
-exec busybox devmem "$a" $w $v
-EOF
-chmod +x "$R/usr/local/bin/devmem2"
 DOOMST=$HERE/work/doom-install
 rm -rf "$DOOMST"
 mkdir -p "$DOOMST/config"

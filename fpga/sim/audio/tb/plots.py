@@ -57,7 +57,7 @@ with wave.open("out/recovered.wav", "wb") as w:
 sil = np.all(rec == 0, axis=1)
 fig, ax = plt.subplots(3, 1, figsize=(14, 9))
 n = 240
-for c, name in ((0, "left (1 kHz sine)"), (1, "right (funkpack ogg, 440 Hz)")):
+for c, name in ((0, "left (1 kHz sine)"), (1, "right (ogg or 1.5 kHz sine)")):
     ax[c].plot(np.arange(n), inp[:n, c], "o", ms=5, mfc="none", label="input (written to DDR ring)")
     ax[c].plot(np.arange(n), rec[s0:s0 + n, c], ".", ms=3, color="r", label="recovered from I2S")
     ax[c].set_title(f"{name}: first {n} frames, aligned (latency removed)"); ax[c].legend(loc="upper right")

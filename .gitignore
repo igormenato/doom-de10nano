@@ -1,6 +1,5 @@
 artifacts/*
 !artifacts/README.md
-!artifacts/soc_system.rbf
 sdimage/work/
 sdimage/images/
 *.o
