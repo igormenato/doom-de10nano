@@ -3,7 +3,7 @@
 #   status          dispositivos USB e controles
 #   host            hid-sony + joydev; se o kernel expõe role-switch, força host
 # Sem overlay: o pino ID do adaptador OTG (ID no GND) põe a porta em host.
-# Console: mini-USB UART. Rede: RJ45 (eth0).
+# Console: mini-USB UART. Rede: RJ45 (end0).
 set -u
 CTL=ffb40000.usb
 ROLE=/sys/class/usb_role/$CTL-role-switch/role

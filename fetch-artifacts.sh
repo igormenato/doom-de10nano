@@ -1,14 +1,14 @@
 #!/bin/sh
 # copia os binários atuais para artifacts/ (rode no laptop, placa na LAN). Não apaga nada.
-# uso: BOARD=root@<ip-eth0> ./fetch-artifacts.sh
+# uso: BOARD=root@<ip> ./fetch-artifacts.sh   (DOOM_PASS=senha se não for a padrão, doom)
+# A imagem SD não vem da placa: ela sai de ./build.sh.
 set -e; cd "$(dirname "$0")/artifacts"
 if [ -z "${BOARD:-}" ]; then
-  echo "uso: BOARD=root@<ip-eth0> $0" >&2
+  echo "uso: BOARD=root@<ip> $0" >&2
   exit 1
 fi
 B=$BOARD
 P=${DOOM_PASS:-doom}
-for f in ~/de10-nano-trixie.img.xz ~/u-boot-with-spl-autoboot.sfp; do [ -f "$f" ] && cp -n "$f" . ; done
 # módulo de som: copia exatamente o que o kernel carrega (updates/ tem prioridade sobre extra/)
 KO=$(sshpass -p "$P" ssh "$B" 'modinfo -n snd-de10-hdmi' 2>/dev/null || true)
 if [ -n "$KO" ]; then sshpass -p "$P" scp "$B:$KO" . || echo "falhou: $KO"; else echo "falhou: snd-de10-hdmi não encontrado na placa"; fi

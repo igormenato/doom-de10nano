@@ -1,12 +1,12 @@
 #!/bin/sh
-# Laptop -> placa na LAN (eth0 DHCP). Copia driver, ferramentas e o doom.
-# uso: BOARD=root@<ip> ./provision-board.sh
+# Laptop -> placa na LAN (RJ45, DHCP). Copia driver, ferramentas e o doom.
+# uso: BOARD=root@<ip> ./provision-board.sh   (DOOM_PASS=senha se não for a padrão, doom)
 #   UPDATE_RBF=1   substitui /boot/soc_system.rbf (backup em /boot/soc_system.rbf.bak)
 #   DROP_GADGET=1  remove g_ether/usb0 (derruba o ssh se a placa só tem a rede USB)
 set -eu
 ROOT=$(cd "$(dirname "$0")" && pwd)
 if [ -z "${BOARD:-}" ]; then
-  echo "uso: BOARD=root@<ip-eth0> $0" >&2
+  echo "uso: BOARD=root@<ip> $0" >&2
   echo "     UPDATE_RBF=1    grava artifacts/soc_system.rbf em /boot (com backup)" >&2
   echo "     DROP_GADGET=1   remove g_ether/usb0 (cuidado se o ssh for pela usb0)" >&2
   exit 1
