@@ -48,7 +48,7 @@ O script grava o progresso em `o3p/configure.log` e `o3p/make.log`, e imprime
 O patch `crispy-r_draw-opt.patch` reescreve `R_DrawColumn` e `R_DrawSpan`, as duas
 funções que desenham as paredes e o piso. Elas passam a usar variáveis locais.
 Antes, os stores de byte aliasavam as variáveis globais, e o GCC recarregava as
-globais a cada pixel. Com a vista sem espelho, o destino vira um ponteiro
+globais a cada pixel. Com o modo espelho desligado, o destino vira um ponteiro
 contíguo. Os quadros 700 e 1900 do `demo2` são idênticos byte a byte aos do
 binário sem o patch.
 
