@@ -54,7 +54,7 @@ doom-funk -timedemo demo1
 | Trilha (fora do git) | [doom/music/README.md](doom/music/README.md) |
 | DualShock 3 | [docs/controle-ps3.md](docs/controle-ps3.md) |
 | Autostart no HDMI | ligado; `systemctl disable --now doom-funk` volta o login |
-| Atualizar uma placa na LAN | `BOARD=root@<ip> ./provision-board.sh` |
+| Atualizar uma placa na LAN | `BOARD=root@<ip> ./provision-board.sh` (RBF e g_ether só com `UPDATE_RBF=1` / `DROP_GADGET=1`) |
 
 A imagem desconfigura a FPGA no shutdown (`fpga-quiesce`). Se um `reboot` travar
 no U-Boot, corte a alimentação.

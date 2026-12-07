@@ -3,7 +3,7 @@
 Driver ALSA, ferramentas e DualShock 3.
 
 A imagem SD já leva driver, tools e (com `artifacts/doomfb-fpga.so`) o doom.
-Atualizar uma placa na LAN: `BOARD=root@<ip> ./provision-board.sh`.
+Atualizar uma placa na LAN: `BOARD=root@<ip> ./provision-board.sh`. Não grava o RBF nem remove o g_ether/usb0 a menos que você passe `UPDATE_RBF=1` ou `DROP_GADGET=1`.
 
 `/dev/fb0` é o console simpledrm. O quadro HDMI: `fpgagrab out.ppm`.
 Check: `verify-board.sh`. Endereços: [docs/fpga-video.md](../docs/fpga-video.md).
