@@ -43,7 +43,7 @@ No menu, o direcional navega, **R2** confirma e **Quadrado** volta. Se você seg
 **Start** ou **Triângulo**, o botão repete a cada 5 tics, cerca de 0,14 s.
 
 O mapeamento fica em `doom/config/` e o `install-doom-funk.sh` o grava na placa.
-Para reaplicá-lo, rode `linux/ds3/joypad.cfg.sh` na placa. O kernel fornece o
+Para reaplicá-lo, copie `linux/ds3/joypad.cfg.sh` para a placa e rode `bash joypad.cfg.sh`. O kernel fornece o
 rumble e o uinput (`SONY_FF` e `INPUT_UINPUT`).
 
 ## Se a placa não reconhecer o controle
@@ -69,8 +69,8 @@ evtest
 ## Testar sem controle
 
 O script `linux/ds3/fake_ds3.py` cria um DualShock 3 virtual com `uinput` e
-executa um roteiro de botões. Ele precisa de `python3-evdev` e do módulo
-`uinput`.
+executa um roteiro de botões. Copie-o para a placa. Ele precisa de
+`python3-evdev` e do módulo `uinput`.
 
 ```
 apt-get install -y python3-evdev
