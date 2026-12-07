@@ -22,4 +22,4 @@ for e in ogg mp3 flac; do
   fi
 done
 [ -n "$got_track" ] || echo "falhou: /usr/local/share/doom-funk/pack/mandelao.{ogg,mp3,flac}"
-sha256sum $(ls | grep -v -e README.md -e SHA256SUMS) > SHA256SUMS; ls -la
+find . -maxdepth 1 -type f ! -name README.md ! -name SHA256SUMS -printf '%f\n' | sort | xargs -r sha256sum > SHA256SUMS; ls -la
