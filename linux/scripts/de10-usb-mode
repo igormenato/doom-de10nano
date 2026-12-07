@@ -1,16 +1,12 @@
 #!/bin/bash
 # de10-usb-mode: micro-USB OTG (dwc2 @ ffb40000, PHY USB3300) para o DualShock 3.
-#   status          role-switch, dispositivos USB, controles
-#   host            hid-sony + joydev; com dtb role-switch, força host
-#   install-dtb     dtb com usb-role-switch (backup em /boot/pre-usb-rolesw/); vale no próximo power cycle
-#   restore-dtb     volta o dtb anterior
-# Sem role-switch o pino ID do adaptador OTG (ID no GND) põe a porta em host.
+#   status          dispositivos USB e controles
+#   host            hid-sony + joydev; se o kernel expõe role-switch, força host
+# Sem overlay: o pino ID do adaptador OTG (ID no GND) põe a porta em host.
 # Console: mini-USB UART. Rede: RJ45 (eth0).
 set -u
 CTL=ffb40000.usb
 ROLE=/sys/class/usb_role/$CTL-role-switch/role
-DTB=socfpga_cyclone5_de10_nano.dtb
-ROLESW_DTB=/usr/local/share/de10-usb/rolesw.dtb
 has_rolesw() { [ -w "$ROLE" ]; }
 case "${1:-status}" in
 status)
@@ -27,14 +23,5 @@ host)
         echo "módulos prontos (hid-sony, joydev). Plugue: placa -> adaptador OTG -> cabo do DS3."
     fi
     ;;
-install-dtb)
-    [ -f "$ROLESW_DTB" ] || { echo "falta $ROLESW_DTB"; exit 1; }
-    mkdir -p /boot/pre-usb-rolesw && cp -n /boot/$DTB /boot/pre-usb-rolesw/$DTB
-    cp "$ROLESW_DTB" /boot/$DTB && sync
-    echo "instalado. desliga e liga o 5V (NÃO use reboot). depois: de10-usb-mode status"
-    ;;
-restore-dtb)
-    cp /boot/pre-usb-rolesw/$DTB /boot/$DTB && sync && echo "dtb original de volta; desliga e liga o 5V."
-    ;;
-*) sed -n 2,9p "$0"; exit 1 ;;
+*) sed -n 2,7p "$0"; exit 1 ;;
 esac

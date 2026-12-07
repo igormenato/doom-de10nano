@@ -41,7 +41,7 @@ estiver fora de user mode ou o ID de áudio não bater. Carrega no boot por
 |---|---|
 | `verify-board.sh` | vídeo 60 fps, I2C do ADV7513, áudio ALSA |
 | `fpga-quiesce` | shutdown: desliga DMA/áudio e a FPGA (warm reboot) |
-| `de10-usb-mode` | `status` / `host` / `install-dtb` / `restore-dtb` |
+| `de10-usb-mode` | `status` / `host` (o pino ID do OTG decide o modo) |
 | `devmem2` | shim para `busybox devmem` |
 
 Na imagem: módulo em `updates/`, `asound.conf` em `/etc`, tools em

@@ -30,14 +30,13 @@ Start e triângulo retoggle a cada 5 tics se ficarem apertados.
 
 ## Se a placa não virar host
 
-O dwc2 segue o pino ID: OTG (ID no GND) = host. Se `de10-usb-mode status` não
-mostrar nada, no serial: `de10-usb-mode install-dtb` e **desligue/ligue o 5 V**
-(`reboot` a quente ainda pode travar). Com esse dtb, `de10-usb-mode host` força
-host. Desfazer: `de10-usb-mode restore-dtb` + ciclo de 5 V.
+O dwc2 segue o pino ID: adaptador OTG de verdade (ID no GND) = host. Não há
+dtb de role-switch neste repo — um overlay não testado arriscaria o USB.
 
-Se o controle acender e não responder, `evtest` no "Sony PLAYSTATION(R)3
-Controller" confirma os botões. A OTG dá pouca corrente; LED piscando → hub com
-fonte.
+Se `de10-usb-mode status` não listar o controle: confira se o adaptador é OTG
+de verdade (cabo micro→micro não serve), rode `de10-usb-mode host` no serial
+(só carrega hid-sony e joydev) e, se o LED do DS3 piscar sem parar, use um
+hub com fonte. `evtest` no "Sony PLAYSTATION(R)3 Controller" confirma os botões.
 
 O mapeamento está em `linux/ds3/joypad.cfg.sh` e em `doom/config/`;
 `install-doom-funk.sh` aplica. Rumble e uinput vêm do kernel (`SONY_FF`,
