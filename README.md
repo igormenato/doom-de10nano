@@ -1,23 +1,121 @@
 # doom-de10nano
 
-Crispy Doom + Freedoom2 no Terasic DE10-Nano. O Cortex-A9 do Cyclone V SoC
-roda o jogo; a FPGA gera HDMI 640×480@60 e áudio I2S 48 kHz. Debian 13,
-kernel 6.12.
+Crispy Doom com Freedoom2 e uma trilha funk no Terasic DE10-Nano. O Cortex-A9
+do Cyclone V SoC roda o jogo. A FPGA gera o vídeo HDMI (640×480 a 60 Hz) e o
+áudio I2S de 48 kHz. O sistema é um Debian 13 com kernel 6.12.
 
-![MAP01 em hires 60 fps, capturado do framebuffer da FPGA](docs/img/doom_hdmi_hires60_map01.png)
+![MAP01 em hires, 60 fps, capturado do framebuffer da FPGA](docs/img/doom_hdmi_hires60_map01.png)
 
-Em jogo o HDMI fica em **60 fps** (hires 640×400). Timedemo `demo1`: **92.5 fps**.
+Em jogo, o HDMI fica em 60 fps com a imagem em 640×400. O timedemo `demo1`
+roda a 92,5 fps.
 
 ## O que você precisa
 
-- DE10-Nano, cartão microSD, monitor HDMI
-- Console: mini-USB UART, 115200 8N1
-- Opcional: RJ45 (`eth0` DHCP, SSH) e DualShock 3 no micro-USB OTG
+Hardware:
+
+- DE10-Nano e cartão microSD de 8 GB ou mais.
+- Monitor com entrada HDMI.
+- Cabo mini-USB para o console serial (UART, 115200 8N1).
+- Opcional: cabo de rede RJ45 para SSH.
+- Opcional: adaptador OTG micro-USB e um DualShock 3 ([como ligar](docs/controle-ps3.md)).
+
+No computador:
+
+- Podman ou Docker, com cerca de 10 GB livres. O container roda com `--privileged`
+  porque o build monta um chroot ARM com `qemu-user`. No Docker, use root ou
+  um usuário do grupo `docker`.
+- `yt-dlp` e `ffmpeg`, só para baixar a trilha.
+- `xz` e `sudo`, para gravar o cartão.
+
+O bitstream da FPGA (`artifacts/soc_system.rbf`) já vem no repositório. Você só
+precisa do Quartus se mudar o RTL ([fpga/README.md](fpga/README.md)).
+
+## 1. Baixe a trilha
+
+A trilha não fica no git por causa dos direitos autorais. Sem ela, o jogo sobe
+sem música. Faça este passo antes do build, porque a imagem leva a faixa dentro.
+
+```
+git clone https://github.com/igormenato/doom-de10nano.git
+cd doom-de10nano
+yt-dlp -x --audio-format vorbis -o 'funk.%(ext)s' 'https://www.youtube.com/watch?v=HTZoERS0cqE'
+ffmpeg -i funk.ogg -ar 48000 -ac 2 -c:a libvorbis -q:a 5 artifacts/mandelao.ogg
+```
+
+Para usar outra faixa, veja [doom/music/README.md](doom/music/README.md).
+
+## 2. Gere a imagem SD
+
+```
+./build.sh
+```
+
+A primeira execução leva de 20 a 40 minutos. O resultado é
+`artifacts/de10-nano-trixie.img.xz`. O que o script faz e como ajustá-lo está em
+[sdimage/README.md](sdimage/README.md).
+
+## 3. Grave o cartão
+
+Descubra qual é o dispositivo do cartão. Se você escolher o disco errado, o
+`dd` apaga os dados dele.
+
+```
+lsblk
+xzcat artifacts/de10-nano-trixie.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
+```
+
+Troque `/dev/sdX` pelo dispositivo do cartão inteiro, sem número de partição.
+Desmonte as partições antes de gravar.
+
+## 4. Primeiro boot
+
+1. Coloque o cartão, ligue o HDMI e o cabo mini-USB do console, e ligue a energia (5 V).
+2. Espere cerca de 40 segundos. O doom abre sozinho no HDMI e toca a trilha.
+3. Para entrar no sistema, abra o console serial, por exemplo
+   `picocom -b 115200 /dev/ttyUSB0`. Se o cabo de rede estiver ligado, veja o IP
+   no roteador e use `ssh root@<ip>`. A interface de rede se chama `end0`.
+
+Usuários e senhas de fábrica: `root` e `igor`, ambos com a senha `doom`. O
+usuário `igor` tem `sudo`.
+
+> **Troque as senhas no primeiro acesso.** Rode `passwd` e `passwd igor`. O
+> SSH aceita login de root por senha. Para impedir, rode como root:
+>
+> ```
+> sed -i 's/^PermitRootLogin yes/PermitRootLogin no/' /etc/ssh/sshd_config.d/10-de10.conf
+> systemctl reload ssh
+> ```
+
+Para voltar o login no HDMI em vez do jogo, rode como root:
+
+```
+systemctl disable --now doom-funk
+systemctl start getty@tty1
+```
+
+Para jogar com o teclado ou com o DualShock 3, use o micro-USB OTG. O mapeamento
+de botões está em [docs/controle-ps3.md](docs/controle-ps3.md).
+
+Para desligar, rode `poweroff` e espere a placa parar antes de tirar a energia.
+
+## Documentação
+
+| Assunto | Onde |
+|---|---|
+| Escopo do projeto | [docs/escopo.md](docs/escopo.md) |
+| Registradores e mapa de memória da FPGA | [docs/fpga-video.md](docs/fpga-video.md) |
+| RTL, Quartus e simulação | [fpga/README.md](fpga/README.md) |
+| Driver ALSA, ferramentas e atualização de uma placa | [linux/README.md](linux/README.md) |
+| Imagem SD: U-Boot, kernel e rootfs | [sdimage/README.md](sdimage/README.md) |
+| Jogo, shim de vídeo e launcher | [doom/README.md](doom/README.md) |
+| Trilha | [doom/music/README.md](doom/music/README.md) |
+| DualShock 3 | [docs/controle-ps3.md](docs/controle-ps3.md) |
+| Binários locais | [artifacts/README.md](artifacts/README.md) |
 
 ## Como funciona
 
 ```
- HPS (Linux, Cortex-A9 ×2)                         FPGA
+ HPS (Linux, Cortex-A9 x2)                         FPGA
  ┌─────────────────────────────────────┐           ┌──────────────────────────────┐
  │ crispy-doom (CPU1)                  │    DDR    │ scanout 640×480@60           │──► HDMI
  │   shim: paleta + escala (CPU0)      │ ────────► │ troca de buffer no vblank    │
@@ -26,48 +124,9 @@ Em jogo o HDMI fica em **60 fps** (hires 640×400). Timedemo `demo1`: **92.5 fps
  └─────────────────────────────────────┘ ────────► └──────────────────────────────┘
 ```
 
-O Linux escreve quadros e PCM na DDR. A FPGA lê pela f2sdram e manda ao ADV7513.
-Mapa de memória e registradores: [docs/fpga-video.md](docs/fpga-video.md).
+O Linux escreve os quadros e o áudio PCM na DDR. A FPGA lê esses dados pela
+porta f2sdram e entrega ao conversor HDMI ADV7513.
 
-## Do clone ao cartão
+## Licença
 
-Podman ou Docker. Primeira vez ~20–40 min. O bitstream (`artifacts/soc_system.rbf`)
-vai no git; Quartus só se o RTL mudar.
-
-```
-./build.sh
-xzcat artifacts/de10-nano-trixie.img.xz | sudo dd of=/dev/sdX bs=4M conv=fsync status=progress
-```
-
-O U-Boot carrega `soc_system.rbf` de `/boot`. No prompt serial, `setenv nofpga 1; boot`
-sobe só o Linux.
-
-Login: `root` / `doom` (também `igor` / `doom`).
-
-```
-doom-funk                  # opcional: -warp 1
-doom-funk -timedemo demo1
-```
-
-| | |
-|---|---|
-| Trilha (fora do git) | [doom/music/README.md](doom/music/README.md) |
-| DualShock 3 | [docs/controle-ps3.md](docs/controle-ps3.md) |
-| Autostart no HDMI | ligado; `systemctl disable --now doom-funk` volta o login |
-| Atualizar uma placa na LAN | `BOARD=root@<ip> ./provision-board.sh` (RBF e g_ether só com `UPDATE_RBF=1` / `DROP_GADGET=1`) |
-
-A imagem desconfigura a FPGA no shutdown (`fpga-quiesce`). Se um `reboot` travar
-no U-Boot, corte a alimentação.
-
-## Repositório
-
-| pasta | |
-|---|---|
-| [`fpga/`](fpga/README.md) | RTL, Quartus, simulação |
-| [`linux/`](linux/README.md) | driver ALSA, ferramentas, DualShock 3 |
-| [`sdimage/`](sdimage/README.md) | imagem SD (U-Boot, kernel, rootfs) |
-| [`doom/`](doom/README.md) | shim, crispy, launcher, trilha |
-| [`docs/`](docs/) | escopo, FPGA, DualShock 3 |
-| [`artifacts/`](artifacts/README.md) | binários (fora do git) |
-
-GPL-3.0-or-later. Exceções no [LICENSE](LICENSE).
+GPL-3.0-or-later. As exceções estão em [LICENSE](LICENSE).
