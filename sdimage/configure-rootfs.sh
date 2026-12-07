@@ -62,6 +62,9 @@ cat > "$R/etc/network/interfaces" <<'EOF'
 source /etc/network/interfaces.d/*
 auto lo
 iface lo inet loopback
+# Debian 13 (systemd 257) renomeia eth0 para end0 no socfpga-dwmac.
+allow-hotplug end0
+iface end0 inet dhcp
 allow-hotplug eth0
 iface eth0 inet dhcp
 EOF
