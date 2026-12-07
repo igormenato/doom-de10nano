@@ -25,7 +25,10 @@ else
 fi
 
 VOL="$REPO:/src"
-[ "$ENGINE" = podman ] && VOL="$REPO:/src:Z"
+# :Z is needed on SELinux (Fedora) for both Podman and Docker to write the bind mount.
+if [ "$ENGINE" = podman ] || [ -e /sys/fs/selinux/enforce ]; then
+  VOL="$REPO:/src:Z"
+fi
 
 MIRROR=${DEBIAN_MIRROR:-http://ftp.de.debian.org/debian}
 SECURITY=${DEBIAN_SECURITY:-http://security.debian.org/debian-security}
