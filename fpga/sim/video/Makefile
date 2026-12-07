@@ -5,5 +5,7 @@ obj_dir/Vvideo_core: $(RTL) tb.cpp
 	verilator -Wall -Wno-UNUSEDSIGNAL -Wno-UNUSEDPARAM -Wno-WIDTHEXPAND -Wno-WIDTHTRUNC -Wno-MULTIDRIVEN -Wno-SYNCASYNCNET --cc --exe --build -O2 --trace \
 	  -GI2C_QDIV=4 -GREINIT_CYCLES=2000000 --top-module video_core $(RTL) tb.cpp -CFLAGS -O2 -j 8
 run: obj_dir/Vvideo_core
-	./obj_dir/Vvideo_core | tee results.txt
-	python3 raw2png.py frame.raw frame_sim.png
+	mkdir -p out
+	./obj_dir/Vvideo_core | tee out/results.txt
+	mv -f frame.raw out/frame.raw
+	python3 raw2png.py out/frame.raw out/frame_sim.png

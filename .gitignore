@@ -36,3 +36,4 @@ linux/tools/fbtest
 linux/tools/fpgagrab
 linux/tools/audiotool
 linux/tools/drmgrab
+fpga/sim/video/out/

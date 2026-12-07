@@ -18,7 +18,7 @@ Summaries em `reports/`. Copie o `.built.rbf` para `artifacts/soc_system.rbf`
 ## Simulação
 
 ```
-make -C fpga/sim/video run     # XRGB, troca de FB_BASE, pal8, I2C
+make -C fpga/sim/video run     # XRGB, troca de FB_BASE, pal8, I2C (saída em sim/video/out/)
 make -C fpga/sim/audio run     # ring → I2S; ./mutate.sh = 5 mutantes (precisa de numpy)
 ```
 
