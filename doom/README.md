@@ -39,11 +39,13 @@ O script espera estes arquivos na mesma pasta:
 | `doomfb.so` | `shim/build.sh` | Não. É o shim antigo, usado em `DOOMFB_LEGACY`. |
 | `crispy-doom-opt` | [crispy/README.md](crispy/README.md) | Não. Sem ele, o launcher usa o crispy do Debian. |
 | `mandelao.ogg` ou `funk_xhakinha.ogg` | [music/README.md](music/README.md) | Não, mas sem a faixa o jogo fica mudo. |
-| `pick-track.sh` | `music/` | Não |
+| `pick-track.sh` | `music/` | Não. Sem ele, só vale um `mandelao.*` na pasta. |
+| `drmgrab`, `fpgagrab` | `linux/tools/` | Não. Ferramentas de captura de tela. |
 
-O script instala o `crispy-doom` e o `freedoom` do Debian, grava a configuração
-em `/var/lib/doom-funk/`, aplica o mapeamento do DualShock 3, habilita o serviço
-e o reinicia no fim.
+O script instala o `crispy-doom` e o `freedoom` do Debian, cria a configuração em
+`/var/lib/doom-funk/` (sem sobrescrever uma que já exista), reaplica o mapeamento
+do DualShock 3 e a escolha de música, habilita o serviço e o reinicia no fim.
+Para trocar a trilha depois, use `doom-funk-track arquivo.ogg`.
 
 ## Variáveis do launcher
 

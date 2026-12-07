@@ -40,6 +40,7 @@ git clone https://github.com/igormenato/doom-de10nano.git
 cd doom-de10nano
 yt-dlp -x --audio-format vorbis -o 'funk.%(ext)s' 'https://www.youtube.com/watch?v=HTZoERS0cqE'
 ffmpeg -i funk.ogg -ar 48000 -ac 2 -c:a libvorbis -q:a 5 artifacts/mandelao.ogg
+rm funk.ogg
 ```
 
 Para usar outra faixa, veja [doom/music/README.md](doom/music/README.md).
