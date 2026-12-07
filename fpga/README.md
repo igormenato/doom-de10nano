@@ -19,7 +19,7 @@ Summaries em `reports/`. Copie o `.built.rbf` para `artifacts/soc_system.rbf`
 
 ```
 make -C fpga/sim/video run     # XRGB, troca de FB_BASE, pal8, I2C
-make -C fpga/sim/audio run     # ring → I2S; ./mutate.sh = 5 mutantes
+make -C fpga/sim/audio run     # ring → I2S; ./mutate.sh = 5 mutantes (precisa de numpy)
 ```
 
 Usa o RTL de produção. `de10_video_top` (PLL, DDIO, átomos HPS) não entra no
