@@ -9,9 +9,11 @@ fi
 B=$BOARD
 P=${DOOM_PASS:-doom}
 for f in ~/de10-nano-trixie.img.xz ~/u-boot-with-spl-autoboot.sfp; do [ -f "$f" ] && cp -n "$f" . ; done
+# módulo de som: copia exatamente o que o kernel carrega (updates/ tem prioridade sobre extra/)
+KO=$(sshpass -p "$P" ssh "$B" 'modinfo -n snd-de10-hdmi' 2>/dev/null || true)
+if [ -n "$KO" ]; then sshpass -p "$P" scp "$B:$KO" . || echo "falhou: $KO"; else echo "falhou: snd-de10-hdmi não encontrado na placa"; fi
 for f in /boot/soc_system.rbf /usr/local/games/crispy-doom-opt /usr/local/lib/doomfb-fpga.so /usr/local/lib/doomfb.so \
-         /usr/local/bin/drmgrab /usr/local/bin/fpgagrab /usr/local/bin/fbtest /usr/local/bin/audiotool \
-         /lib/modules/6.12.120-de10/updates/snd-de10-hdmi.ko /lib/modules/6.12.120-de10/extra/snd-de10-hdmi.ko; do
+         /usr/local/bin/drmgrab /usr/local/bin/fpgagrab /usr/local/bin/fbtest /usr/local/bin/audiotool; do
   sshpass -p "$P" scp "$B:$f" . || echo "falhou: $f"
 done
 got_track=
