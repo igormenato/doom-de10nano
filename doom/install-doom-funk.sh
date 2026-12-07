@@ -6,7 +6,8 @@
 #   doomfb.so          shim v1 drm (fallback DOOMFB_LEGACY) -- opcional
 #   crispy-doom-opt    crispy otimizado (doom/crispy/)    -- opcional; sem ele usa /usr/games/crispy-doom
 #   drmgrab fpgagrab   ferramentas de captura              -- opcional
-#   mandelao.ogg       a trilha (fora do git)              -- opcional na 1a vez
+#   mandelao.ogg ou funk_xhakinha.ogg (ou $MUSIC_TRACK)    -- opcional na 1a vez
+#   pick-track.sh     doom/music/pick-track.sh             -- opcional; senão só mandelao.*
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")"
 CONF=/var/lib/doom-funk
@@ -87,6 +88,14 @@ SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy /usr/games/crispy-doom -iwad $IWAD -
 } > $PACK/mandelao.cfg
 have=0; for e in ogg mp3 flac; do [ -f "$PACK/mandelao.$e" ] && have=1; done
 if [ $have = 0 ]; then
-  if [ -f mandelao.ogg ]; then install -m644 mandelao.ogg $PACK/mandelao.ogg; else echo "aviso: sem trilha; rode doom-funk-track arquivo.ogg"; fi
+  pick=
+  [ -f ./pick-track.sh ] && pick=./pick-track.sh
+  if [ -n "$pick" ] && track=$("$pick" .); then
+    ext=$(printf '%s' "${track##*.}" | tr 'A-Z' 'a-z')
+    install -m644 "$track" "$PACK/mandelao.$ext"
+  elif [ -z "$pick" ]; then
+    echo "aviso: SEM TRILHA. coloque mandelao.ogg (ou funk_xhakinha.ogg) nesta pasta," >&2
+    echo "aviso: ou defina MUSIC_TRACK=arquivo.ogg, ou rode doom-funk-track arquivo.ogg" >&2
+  fi
 fi
 echo "ok: $(grep -c '^[0-9a-f]' $PACK/mandelao.cfg) faixas mapeadas em $PACK/mandelao.cfg"

@@ -96,10 +96,15 @@ DOOMST=$HERE/work/doom-install
 rm -rf "$DOOMST"
 mkdir -p "$DOOMST/config"
 cp "$REPO/doom/install-doom-funk.sh" "$REPO/doom/launcher/"* "$DOOMST/"
+cp "$REPO/doom/music/pick-track.sh" "$DOOMST/"
 cp "$REPO/doom/config/"* "$DOOMST/config/"
-for f in doomfb-fpga.so doomfb.so crispy-doom-opt mandelao.ogg; do
+for f in doomfb-fpga.so doomfb.so crispy-doom-opt; do
   [ -f "$REPO/artifacts/$f" ] && cp "$REPO/artifacts/$f" "$DOOMST/"
 done
+if track=$("$REPO/doom/music/pick-track.sh" "$REPO/artifacts"); then
+  ext=$(printf '%s' "${track##*.}" | tr 'A-Z' 'a-z')
+  cp "$track" "$DOOMST/mandelao.$ext"
+fi
 if [ -f "$DOOMST/doomfb-fpga.so" ]; then
   rm -rf "$R/tmp/doom-install"
   mkdir -p "$R/tmp"

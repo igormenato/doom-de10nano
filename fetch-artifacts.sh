@@ -14,4 +14,12 @@ for f in /boot/soc_system.rbf /usr/local/games/crispy-doom-opt /usr/local/lib/do
          /lib/modules/6.12.120-de10/updates/snd-de10-hdmi.ko /lib/modules/6.12.120-de10/extra/snd-de10-hdmi.ko; do
   sshpass -p "$P" scp "$B:$f" . || echo "falhou: $f"
 done
+got_track=
+for e in ogg mp3 flac; do
+  if sshpass -p "$P" scp "$B:/usr/local/share/doom-funk/pack/mandelao.$e" "./mandelao.$e"; then
+    got_track=1
+    break
+  fi
+done
+[ -n "$got_track" ] || echo "falhou: /usr/local/share/doom-funk/pack/mandelao.{ogg,mp3,flac}"
 sha256sum $(ls | grep -v -e README.md -e SHA256SUMS) > SHA256SUMS; ls -la

@@ -42,10 +42,14 @@ for t in fbtest fpgagrab audiotool drmgrab; do
 done
 
 $SSH "mkdir -p /tmp/doom-install/config"
-$SCP "$ROOT/doom/install-doom-funk.sh" "$ROOT/doom/launcher/"* "$B:/tmp/doom-install/"
+$SCP "$ROOT/doom/install-doom-funk.sh" "$ROOT/doom/music/pick-track.sh" "$ROOT/doom/launcher/"* "$B:/tmp/doom-install/"
 $SCP "$ROOT/doom/config/"* "$B:/tmp/doom-install/config/"
 [ -f "$A/doomfb-fpga.so" ] && $SCP "$A/doomfb-fpga.so" "$B:/tmp/doom-install/"
 [ -f "$A/doomfb.so" ] && $SCP "$A/doomfb.so" "$B:/tmp/doom-install/"
 [ -f "$A/crispy-doom-opt" ] && $SCP "$A/crispy-doom-opt" "$B:/tmp/doom-install/"
+if track=$("$ROOT/doom/music/pick-track.sh" "$A"); then
+  ext=$(printf '%s' "${track##*.}" | tr 'A-Z' 'a-z')
+  $SCP "$track" "$B:/tmp/doom-install/mandelao.$ext"
+fi
 $SSH "cd /tmp/doom-install && bash install-doom-funk.sh"
 echo "ok. reboot para carregar o rbf novo: $SSH reboot"

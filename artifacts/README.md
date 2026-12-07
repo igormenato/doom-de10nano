@@ -12,3 +12,4 @@ Binários. `./build.sh` gera a imagem SD. `soc_system.rbf` vai no git; o resto
 | `doomfb-fpga.so`, `doomfb.so` | `/usr/local/lib` | `doom/shim/build.sh` |
 | `snd-de10-hdmi.ko` | `/lib/modules/$(uname -r)/updates/` | `make -C linux/snd-de10-hdmi KDIR=...` |
 | `drmgrab`, `fpgagrab`, `fbtest`, `audiotool` | `/usr/local/bin` | `make -C linux/tools` |
+| `mandelao.{ogg,mp3,flac}` | `/usr/local/share/doom-funk/pack/` | [doom/music/README.md](../doom/music/README.md) |

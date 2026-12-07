@@ -35,7 +35,7 @@ BootROM → SPL na partição A2 → `u-boot.img` → `boot.scr` em p1 → zImag
 `assemble-image.sh` gera `boot.scr` a partir de `boot.cmd` e copia
 `artifacts/soc_system.rbf` para o FAT se existir. `configure-rootfs.sh` faz
 `apt-get full-upgrade`, instala ALSA/tools/`fpga-quiesce` e o doom quando
-`artifacts/doomfb-fpga.so` existir.
+`artifacts/doomfb-fpga.so` existir. A trilha vem de `artifacts/mandelao.ogg`, `funk_xhakinha.ogg`, um único `*.ogg`, ou `MUSIC_TRACK` ([doom/music/README.md](../doom/music/README.md)); sem ela a imagem sobe mudo.
 
 ## Versões
 
