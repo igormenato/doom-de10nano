@@ -1,43 +1,86 @@
-# DualShock 3 (com fio)
+# DualShock 3 com fio
 
-- Adaptador **OTG micro-USB macho → USB-A fêmea** de verdade (pino ID no terra).
-  Cabo micro→micro não serve.
-- Cabo USB do controle (mini-USB → USB-A).
-- HDMI ligado na placa.
+Este guia liga um DualShock 3 ao micro-USB OTG da placa e mapeia os botões no
+doom.
 
-A porta OTG (micro-USB) é o controle. Console: mini-USB UART. Rede: RJ45.
+O mapeamento foi validado com um controle virtual (`linux/ds3/fake_ds3.py`).
+O teste com o controle físico ainda está pendente.
 
-## Passo a passo
+## O que você precisa
 
-1. Placa → OTG → cabo → controle **antes** de abrir o jogo (o crispy só enumera
-   na inicialização).
-2. Botão **PS**. Os LEDs piscam e um deles fica aceso.
-3. O jogo sobe no HDMI no boot. Plugue o controle **antes**. `de10-usb-mode status` lista o controle.
+- Um adaptador OTG de verdade, de micro-USB macho para USB-A fêmea, com o pino ID
+  ligado ao terra. Um cabo micro-USB para micro-USB não serve.
+- O cabo USB do controle (mini-USB para USB-A).
+- O HDMI ligado na placa.
 
-| | |
+A porta micro-USB OTG é a porta do controle. O console fica no mini-USB (UART)
+e a rede fica no RJ45.
+
+## Ligar o controle
+
+1. Ligue o controle à placa pelo adaptador OTG antes de abrir o jogo. O crispy
+   só procura controles quando inicia.
+2. Aperte o botão **PS**. Os LEDs do controle piscam e um deles fica aceso.
+3. Reinicie o jogo se ele já estava aberto: `systemctl restart doom-funk`.
+4. Confira se o sistema viu o controle com `de10-usb-mode status`. A saída lista
+   os dispositivos USB e, em "controles", o "Sony PLAYSTATION(R)3 Controller".
+
+## Botões
+
+| Controle | Ação no jogo |
 |---|---|
-| Analógico esquerdo | anda / passo lateral |
-| Analógico direito | vira |
-| **R2** | atira |
-| **Quadrado** | usar / abrir porta |
-| **L2** (segurar) | correr |
-| **L1 / R1** | passo lateral |
-| **Bola / X** | arma anterior / próxima |
-| **Start** | menu (direcional navega, R2 confirma, quadrado volta) |
-| **Triângulo** | mapa |
+| Analógico esquerdo | Anda e dá passo lateral |
+| Analógico direito | Vira |
+| **R2** | Atira |
+| **Quadrado** | Usa objetos e abre portas |
+| **L2** (segurado) | Corre |
+| **L1** e **R1** | Passo lateral para a esquerda e para a direita |
+| **Bola** e **X** | Arma anterior e próxima arma |
+| **Start** | Abre o menu |
+| **Triângulo** | Abre o mapa |
 
-Start e triângulo retoggle a cada 5 tics se ficarem apertados.
+No menu, o direcional navega, **R2** confirma e **Quadrado** volta. Se você segurar
+**Start** ou **Triângulo**, o botão repete a cada 5 tics, cerca de 0,14 s.
 
-## Se a placa não virar host
+O mapeamento fica em `doom/config/` e o `install-doom-funk.sh` o grava na placa.
+Para reaplicá-lo, rode `linux/ds3/joypad.cfg.sh` na placa. O kernel fornece o
+rumble e o uinput (`SONY_FF` e `INPUT_UINPUT`).
 
-O dwc2 segue o pino ID: adaptador OTG de verdade (ID no GND) = host. Não há
-dtb de role-switch neste repo — um overlay não testado arriscaria o USB.
+## Se a placa não reconhecer o controle
 
-Se `de10-usb-mode status` não listar o controle: confira se o adaptador é OTG
-de verdade (cabo micro→micro não serve), rode `de10-usb-mode host` no serial
-(só carrega hid-sony e joydev) e, se o LED do DS3 piscar sem parar, use um
-hub com fonte. `evtest` no "Sony PLAYSTATION(R)3 Controller" confirma os botões.
+O controlador USB (dwc2) vira host quando o pino ID do adaptador vai ao terra.
+Não há dtb de role-switch neste repositório.
 
-O mapeamento está em `linux/ds3/joypad.cfg.sh` e em `doom/config/`;
-`install-doom-funk.sh` aplica. Rumble e uinput vêm do kernel (`SONY_FF`,
-`INPUT_UINPUT`). `linux/ds3/fake_ds3.py` emula um pad por uinput.
+1. Confirme que o adaptador é OTG de verdade.
+2. No console serial, rode `de10-usb-mode host`. O comando só carrega `hid-sony`
+   e `joydev`.
+3. Se o LED do controle piscar sem parar, a porta não dá corrente suficiente.
+   Use um hub USB com fonte própria.
+4. Para ver os eventos dos botões, instale o `evtest` (precisa de rede) e rode-o:
+
+```
+apt-get install -y evtest
+evtest
+```
+
+   Escolha o dispositivo "Sony PLAYSTATION(R)3 Controller". Sem rede, use
+   `cat /proc/bus/input/devices` para ver se o kernel criou o dispositivo.
+
+## Testar sem controle
+
+O script `linux/ds3/fake_ds3.py` cria um DualShock 3 virtual com `uinput` e
+executa um roteiro de botões. Ele precisa de `python3-evdev` e do módulo
+`uinput`.
+
+```
+apt-get install -y python3-evdev
+modprobe uinput
+mkdir -p /root/ds3
+python3 fake_ds3.py roteiro.txt
+```
+
+Cada linha do roteiro tem a forma `<segundos> <ação> [argumento]`. As ações são
+`press BOTÃO segundos`, `axis EIXO valor`, `wait segundos` e `shot nome`. A ação
+`shot` grava um quadro em `/root/ds3/shot_<nome>.ppm`.
+
+![Cinco quadros do jogo com o controle virtual: tela inicial, menu, mapa, tiro (a munição cai de 50 para 43) e giro](img/ds3_virtual_pad_test.png)
