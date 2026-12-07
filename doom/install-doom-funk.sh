@@ -23,9 +23,6 @@ install -m644 doom-funk.service /etc/systemd/system/doom-funk.service
 systemctl daemon-reload 2>/dev/null || true
 mkdir -p /etc/systemd/system/multi-user.target.wants
 ln -sfn /etc/systemd/system/doom-funk.service /etc/systemd/system/multi-user.target.wants/doom-funk.service
-if [ -d /run/systemd/system ]; then
-  systemctl start doom-funk
-fi
 mkdir -p "$CONF" "$PACK"
 if [ -d config ]; then
   [ -f "$CONF/default.cfg" ] || install -m644 config/default.cfg "$CONF/"
@@ -99,3 +96,7 @@ if [ $have = 0 ]; then
   fi
 fi
 echo "ok: $(grep -c '^[0-9a-f]' $PACK/mandelao.cfg) faixas mapeadas em $PACK/mandelao.cfg"
+# start/restart só no fim: cfg, music pack e binários já estão no lugar (restart recarrega o shim/crispy novos)
+if [ -d /run/systemd/system ]; then
+  systemctl restart doom-funk
+fi
