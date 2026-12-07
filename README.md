@@ -30,7 +30,7 @@ No computador:
 O bitstream da FPGA (`artifacts/soc_system.rbf`) já vem no repositório. Você só
 precisa do Quartus se mudar o RTL ([fpga/README.md](fpga/README.md)).
 
-## 1. Baixe a trilha
+## 1. Clone o repositório e baixe a trilha
 
 A trilha não fica no git por causa dos direitos autorais. Sem ela, o jogo sobe
 sem música. Faça este passo antes do build, porque a imagem leva a faixa dentro.

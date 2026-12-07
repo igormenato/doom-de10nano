@@ -7,7 +7,7 @@ Sem faixa, o jogo sobe mudo.
 
 ## Preparar a faixa
 
-O passo a passo para o build da imagem está em [README.md](../../README.md#1-baixe-a-trilha).
+O passo a passo para o build da imagem está em [README.md](../../README.md#1-clone-o-repositório-e-baixe-a-trilha).
 A conversão usa `yt-dlp` e `ffmpeg` no computador.
 
 O formato pode ser `ogg`, `mp3` ou `flac`. Na imagem e na placa, a faixa vira
