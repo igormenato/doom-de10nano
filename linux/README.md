@@ -1,56 +1,90 @@
 # Linux no HPS
 
-Driver ALSA, ferramentas e DualShock 3.
+Driver ALSA, ferramentas de diagnóstico e scripts de sistema para a placa. A
+imagem SD já traz tudo isso, e o doom entra quando existe `artifacts/doomfb-fpga.so`
+([sdimage/README.md](../sdimage/README.md)).
 
-A imagem SD já leva driver, tools e (com `artifacts/doomfb-fpga.so`) o doom.
-Atualizar uma placa na LAN: `BOARD=root@<ip> ./provision-board.sh`. Não grava o RBF nem remove o g_ether/usb0 a menos que você passe `UPDATE_RBF=1` ou `DROP_GADGET=1`.
+O `/dev/fb0` é o console simpledrm. Para salvar o quadro que a FPGA varre, rode
+`fpgagrab out.ppm`. Os endereços de memória e os registradores estão em
+[docs/fpga-video.md](../docs/fpga-video.md).
 
-`/dev/fb0` é o console simpledrm. O quadro HDMI: `fpgagrab out.ppm`.
-Check: `verify-board.sh`. Endereços: [docs/fpga-video.md](../docs/fpga-video.md).
+## Driver `snd-de10-hdmi`
 
-## snd-de10-hdmi
+O driver cria a placa de som `DE10HDMI`, com playback estéreo de 48 kHz em
+S16_LE. O PCM é um ring na DDR, mapeado com `ioremap_wc`. O driver não tem mmap.
+O `/etc/asound.conf` define `default` como `plug:hw:DE10HDMI,0`. Um `aplay` de
+44,1 kHz direto no `hw` falha, e pelo `default` funciona.
 
-Card `DE10HDMI`, playback 48 kHz S16_LE estéreo. O PCM é o ring na DDR
-(`ioremap_wc`). Sem mmap — `/etc/asound.conf` faz `default = plug:hw:DE10HDMI,0`.
-`aplay` de 44.1 kHz direto no `hw` falha.
+O probe devolve `-ENODEV` quando a FPGA não está em user mode ou quando o ID de
+áudio não confere. O módulo carrega no boot por `conf/modules-load.d/de10-hdmi.conf`.
+
+Para compilar fora do build da imagem, use a árvore do kernel 6.12.120 já
+configurada com `sdimage/kernel/kernel.config`:
 
 ```
 make -C linux/snd-de10-hdmi KDIR=/caminho/linux-6.12.120 CROSS_COMPILE=arm-linux-gnueabihf-
 ```
 
-Instale em `/lib/modules/$(uname -r)/updates/` e `depmod`. A árvore do kernel
-precisa do `sdimage/kernel/kernel.config`. Probe recusa (`-ENODEV`) se a FPGA
-estiver fora de user mode ou o ID de áudio não bater. Carrega no boot por
-`conf/modules-load.d/de10-hdmi.conf`.
+Instale o `.ko` em `/lib/modules/$(uname -r)/updates/` e rode `depmod`.
 
-## Ferramentas (`tools/`)
+## Ferramentas
 
-`make -C linux/tools`. Cross: `make CC=arm-linux-gnueabihf-gcc`.
+O `make -C linux/tools` compila para o computador onde você roda. Para a placa,
+use o compilador cruzado:
 
-| bin | uso |
+```
+make -C linux/tools CC=arm-linux-gnueabihf-gcc
+```
+
+| Comando | Uso |
 |---|---|
-| `vidregs` | dump da ponte LW; `vidregs i2c 42` lê o ADV7513 |
-| `fbtest` | padrão no console (`fbtest`, `fbtest anim 10`, `fbtest fill ff0000`) |
-| `fpgagrab out.ppm` | quadro que a FPGA está varrendo |
-| `drmgrab out.ppm` | CRTC simpledrm (fallback do shim v1) |
-| `audiotool` | `mkwav` / `mksine` / `check` no ring (`-lm`) |
+| `vidregs` | Despeja os registradores da ponte LW. `vidregs i2c 42` lê um registrador do ADV7513. |
+| `fbtest` | Desenha um padrão no console: `fbtest`, `fbtest anim 10` ou `fbtest fill ff0000`. |
+| `fpgagrab out.ppm` | Salva o quadro que a FPGA está varrendo. |
+| `drmgrab out.ppm` | Salva o quadro do CRTC simpledrm, usado pelo shim v1. |
+| `audiotool` | Gera WAVs de teste (`mkwav`, `mksine`) e confere o ring (`check`). Precisa de `-lm`. |
 
-## Scripts (`scripts/`)
+## Scripts do sistema
 
-| script | uso |
+| Script | Função |
 |---|---|
-| `verify-board.sh` | vídeo 60 fps, I2C do ADV7513, áudio ALSA |
-| `fpga-quiesce` | shutdown: desliga DMA/áudio e a FPGA (warm reboot) |
-| `de10-usb-mode` | `status` / `host` (o pino ID do OTG decide o modo) |
-| `devmem2` | shim para `busybox devmem` |
+| `verify-board.sh` | Testa o vídeo (60 fps), o I2C do ADV7513 e o áudio ALSA. Rode como root. |
+| `fpga-quiesce` | Roda no shutdown: desliga o DMA, o áudio e a FPGA, para o reboot a quente funcionar. |
+| `de10-usb-mode` | `status` lista os dispositivos USB e os controles. `host` carrega `hid-sony` e `joydev`. O pino ID do adaptador OTG decide o modo da porta. |
+| `devmem2` | Atalho para `busybox devmem`. |
 
-Na imagem: módulo em `updates/`, `asound.conf` em `/etc`, tools em
-`/usr/local/bin`, `fpga-quiesce` em `/usr/lib/systemd/system-shutdown/`.
+Na imagem, o módulo fica em `updates/`, o `asound.conf` em `/etc`, as ferramentas
+em `/usr/local/bin` e o `fpga-quiesce` em `/usr/lib/systemd/system-shutdown/`.
 
-## DualShock 3 (`ds3/`)
+O reboot a quente (`reboot`) pode travar no U-Boot. Se isso acontecer, corte a
+energia e ligue de novo.
 
-O fragmento do kernel liga `HID_SONY`, `SONY_FF`, `INPUT_JOYDEV` e `INPUT_UINPUT`.
-`install-doom-funk.sh` grava o mapeamento. `joypad.cfg.sh` reaplica.
-`fake_ds3.py` emula um pad por uinput.
+## Atualizar uma placa na rede
 
-Uso: [docs/controle-ps3.md](../docs/controle-ps3.md).
+O `provision-board.sh` copia o driver, as ferramentas e o doom para uma placa
+que já está rodando, sem regravar o cartão. A placa precisa estar na rede
+(RJ45). Rode no computador:
+
+```
+BOARD=root@<ip> ./provision-board.sh
+```
+
+| Variável | Efeito |
+|---|---|
+| `BOARD` | Obrigatória. Destino do SSH, por exemplo `root@192.168.0.50`. |
+| `DOOM_PASS` | Senha do SSH. O padrão é `doom`. |
+| `UPDATE_RBF=1` | Troca `/boot/soc_system.rbf` pelo `artifacts/soc_system.rbf`. O script mostra o hash dos dois e guarda a cópia antiga em `/boot/soc_system.rbf.bak`. Vale no próximo reboot. |
+| `DROP_GADGET=1` | Remove o `g_ether` e o `usb0` de uma imagem antiga. Se o SSH passa pelo `usb0`, a conexão cai. |
+| `MUSIC_TRACK` | Caminho de uma faixa de música. Veja [doom/music/README.md](../doom/music/README.md). |
+
+Sem `UPDATE_RBF=1`, o script só avisa quando o bitstream do repositório é
+diferente do da placa.
+
+Para copiar os binários da placa de volta para `artifacts/`, rode
+`BOARD=root@<ip> ./fetch-artifacts.sh`.
+
+## DualShock 3
+
+O fragmento do kernel liga `HID_SONY`, `SONY_FF`, `INPUT_JOYDEV` e
+`INPUT_UINPUT`. O `install-doom-funk.sh` grava o mapeamento de botões. Os
+detalhes estão em [docs/controle-ps3.md](../docs/controle-ps3.md).
