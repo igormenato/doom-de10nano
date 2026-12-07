@@ -62,7 +62,7 @@ Na raiz do repo (Podman ou Docker):
 
 Gera `artifacts/de10-nano-trixie.img.xz`. `FORCE=1 ./build.sh` refaz U-Boot,
 kernel e rootfs. Mirror do apt no build: `DEBIAN_MIRROR` / `DEBIAN_SECURITY`
-(default `ftp.de.debian.org`; a imagem selada volta a `deb.debian.org`).
+(default `ftp.br.debian.org`; a imagem selada volta a `deb.debian.org`).
 Sem container, como root, a receita abaixo.
 
 ```
@@ -81,7 +81,7 @@ curl -LO https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-6.12.120.tar.xz && t
  sed -i 's/socfpga_cyclone5_de0_nano_soc.dtb \\/&\n\tsocfpga_cyclone5_de10_nano.dtb \\/' arch/arm/boot/dts/intel/socfpga/Makefile &&
  make socfpga_defconfig && scripts/kconfig/merge_config.sh -m .config ../../kernel/kernel-de10.fragment && make olddefconfig && make -j8 zImage modules dtbs)
 
-sudo debootstrap --arch=armhf --foreign --variant=minbase --include=systemd,systemd-sysv,udev,dbus,openssh-server,sudo,ifupdown,isc-dhcp-client,nano,i2c-tools,alsa-utils,usbutils,ca-certificates,wget,kmod,iproute2,iputils-ping,netbase,locales,less,procps,systemd-timesyncd,busybox trixie rootfs http://deb.debian.org/debian
+sudo debootstrap --arch=armhf --foreign --variant=minbase --include=systemd,systemd-sysv,udev,dbus,openssh-server,sudo,ifupdown,isc-dhcp-client,nano,i2c-tools,alsa-utils,usbutils,ca-certificates,wget,kmod,iproute2,iputils-ping,netbase,locales,less,procps,systemd-timesyncd,busybox trixie rootfs http://ftp.br.debian.org/debian
 sudo chroot rootfs /debootstrap/debootstrap --second-stage
 cd .. && sudo ./configure-rootfs.sh work/rootfs work/linux-6.12.120 && sudo ./assemble-image.sh
 ```

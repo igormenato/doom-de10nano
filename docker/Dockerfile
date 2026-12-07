@@ -2,8 +2,8 @@
 # Contexto: docker/  (o repo entra no run via -v)
 FROM docker.io/library/debian:trixie
 ENV DEBIAN_FRONTEND=noninteractive
-# deb.debian.org (Fastly) 403s from some rootless CNI; ftp.de is an official mirror.
-ARG DEBIAN_MIRROR=http://ftp.de.debian.org/debian
+# default: ftp.br.debian.org (official BR mirror, C3SL/UFPR); override with DEBIAN_MIRROR.
+ARG DEBIAN_MIRROR=http://ftp.br.debian.org/debian
 ARG DEBIAN_SECURITY=http://security.debian.org/debian-security
 RUN printf '%s\n' \
       "Types: deb" \

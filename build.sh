@@ -30,7 +30,7 @@ if [ "$ENGINE" = podman ] || [ -e /sys/fs/selinux/enforce ]; then
   VOL="$REPO:/src:Z"
 fi
 
-MIRROR=${DEBIAN_MIRROR:-http://ftp.de.debian.org/debian}
+MIRROR=${DEBIAN_MIRROR:-http://ftp.br.debian.org/debian}
 SECURITY=${DEBIAN_SECURITY:-http://security.debian.org/debian-security}
 
 echo "==> $ENGINE build doom-de10nano-sdk"

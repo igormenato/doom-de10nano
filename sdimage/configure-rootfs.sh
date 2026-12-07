@@ -45,10 +45,10 @@ Components: main contrib non-free-firmware
 Signed-By: ${keyring}
 EOF
 }
-# Mirror during the chroot apt (deb.debian.org/Fastly 403s from some CNI).
+# Mirror during the chroot apt (default ftp.br.debian.org; override with DEBIAN_MIRROR).
 # Official URIs go back in before the image is sealed.
-BUILD_MIRROR=${DEBIAN_MIRROR:-http://deb.debian.org/debian}
-BUILD_SECURITY=${DEBIAN_SECURITY:-http://deb.debian.org/debian-security}
+BUILD_MIRROR=${DEBIAN_MIRROR:-http://ftp.br.debian.org/debian}
+BUILD_SECURITY=${DEBIAN_SECURITY:-http://security.debian.org/debian-security}
 write_apt_sources "$BUILD_MIRROR" "$BUILD_SECURITY"
 echo de10-nano > "$R/etc/hostname"
 printf '127.0.0.1\tlocalhost\n127.0.1.1\tde10-nano\n::1\tlocalhost ip6-localhost ip6-loopback\n' > "$R/etc/hosts"

@@ -13,7 +13,7 @@ K=$W/linux-6.12.120
 R=$W/rootfs
 JOBS=${JOBS:-$(nproc)}
 export ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf-
-export DEBIAN_MIRROR=${DEBIAN_MIRROR:-http://ftp.de.debian.org/debian}
+export DEBIAN_MIRROR=${DEBIAN_MIRROR:-http://ftp.br.debian.org/debian}
 export DEBIAN_SECURITY=${DEBIAN_SECURITY:-http://security.debian.org/debian-security}
 
 [ "$(id -u)" -eq 0 ] || die "precisa root (o container já é)"
