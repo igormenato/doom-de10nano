@@ -17,7 +17,7 @@ Hardware:
 - Monitor com entrada HDMI.
 - Cabo mini-USB para o console serial (UART, 115200 8N1).
 - Opcional: cabo de rede RJ45 para SSH.
-- Opcional: adaptador OTG micro-USB e um DualShock 3 ([como ligar](docs/controle-ps3.md)).
+- Opcional: adaptador OTG micro-USB e um DualShock 3 ou 4 ([como ligar](docs/controle-ps3.md)).
 
 No computador:
 
@@ -110,7 +110,7 @@ Para desligar, rode `poweroff` e espere a placa parar antes de tirar a energia.
 | Imagem SD: U-Boot, kernel e rootfs | [sdimage/README.md](sdimage/README.md) |
 | Jogo, shim de vídeo e launcher | [doom/README.md](doom/README.md) |
 | Trilha | [doom/music/README.md](doom/music/README.md) |
-| DualShock 3 | [docs/controle-ps3.md](docs/controle-ps3.md) |
+| DualShock 3 ou 4 | [docs/controle-ps3.md](docs/controle-ps3.md) |
 | Binários locais | [artifacts/README.md](artifacts/README.md) |
 
 ## Como funciona

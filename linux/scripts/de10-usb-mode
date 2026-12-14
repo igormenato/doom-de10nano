@@ -1,7 +1,7 @@
 #!/bin/bash
-# de10-usb-mode: micro-USB OTG (dwc2 @ ffb40000, PHY USB3300) para o DualShock 3.
+# de10-usb-mode: micro-USB OTG (dwc2 @ ffb40000, PHY USB3300) para o DualShock 3 ou 4.
 #   status          dispositivos USB e controles
-#   host            hid-sony + joydev; se o kernel expõe role-switch, força host
+#   host            hid-sony (DS3) + hid-playstation (DS4) + joydev; se o kernel expõe role-switch, força host
 # Sem overlay: o pino ID do adaptador OTG (ID no GND) põe a porta em host.
 # Console: mini-USB UART. Rede: RJ45 (end0).
 set -u
@@ -15,12 +15,12 @@ status)
     echo "controles:"; awk '/^N: /{n=$0} /^H: .*js[0-9]/{print "  " n}' /proc/bus/input/devices
     ;;
 host)
-    modprobe hid-sony; modprobe joydev
+    modprobe hid-sony; modprobe hid-playstation; modprobe joydev
     if has_rolesw; then
         echo "forçando host via $ROLE"; sync; echo host > "$ROLE"
     else
         echo "sem role-switch no dtb: o dwc2 vira host quando o adaptador OTG (pino ID no GND) é plugado."
-        echo "módulos prontos (hid-sony, joydev). Plugue: placa -> adaptador OTG -> cabo do DS3."
+        echo "módulos prontos (hid-sony, hid-playstation, joydev). Plugue: placa -> adaptador OTG -> cabo do controle."
     fi
     ;;
 *) sed -n 2,7p "$0"; exit 1 ;;
